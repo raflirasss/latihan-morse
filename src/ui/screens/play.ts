@@ -4,9 +4,9 @@
  */
 
 import { unlockAudio } from '../../audio/context';
-import { playTimeline, type Playback } from '../../audio/scheduler';
+import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
-import { pathTo, type Letter } from '../../core/morse';
+import type { Letter } from '../../core/morse';
 import { buildTimeline } from '../../core/timeline';
 import { CLASSIC_PLAYBACK } from '../../core/timing';
 import type { Screen } from '../../router';
@@ -17,6 +17,7 @@ import { TAPE_MAX, createStrip } from '../components/strip';
 import { h } from '../dom';
 import { createKeying } from '../keying';
 import { createTree } from '../tree/tree';
+import { playOnTree } from '../treePlayback';
 
 /** What has been keyed this session. Survives a trip to Settings, not a reload. */
 let tape = '';
@@ -73,8 +74,6 @@ export const playScreen: Screen = (root) => {
     if (!playback) return;
     playback.stop();
     playback = null;
-    tree.clear();
-    tree.setLive(false);
     showPlaying(false);
   }
 
@@ -109,18 +108,8 @@ export const playScreen: Screen = (root) => {
     keying.reset();
     addSpace();
     showPlaying(true);
-    playback = playTimeline(buildTimeline('HELP', CLASSIC_PLAYBACK), {
-      signalStart(s) {
-        tree.setLit(pathTo(s.code), s.code);
-        tree.setLive(true);
-      },
-      signalEnd(s) {
-        tree.setLit(pathTo(s.code));
-        tree.setLive(false);
-        tree.burst(s.code);
-      },
+    playback = playOnTree(tree, buildTimeline('HELP', CLASSIC_PLAYBACK), {
       letterEnd: (l) => addLetter(l.letter, l.code),
-      letterClear: () => tree.clear(),
       done() {
         playback = null;
         showPlaying(false);

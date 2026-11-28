@@ -1,0 +1,287 @@
+/* Secret message and Translator: shared page furniture, text fields, tabs, the lamp. */
+
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 6px 0 28px;
+}
+
+.page__head h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.page__head p {
+  color: var(--ink-soft);
+}
+
+/* A tree card next to a panel of controls. Stacked on phones, side by side on desktop. */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  justify-items: center;
+  padding: 6px 0 28px;
+}
+
+.duo__head,
+.duo__side {
+  width: 100%;
+  max-width: 560px;
+}
+
+.duo .card {
+  width: min(100%, 440px);
+}
+
+/* Where typing comes first (the translator), phones get the panel above the card. */
+@media (max-width: 939px) {
+  .duo--form-first .card {
+    order: 2;
+  }
+}
+
+@media (min-width: 940px) {
+  .duo {
+    grid-template-columns: minmax(0, 500px) minmax(0, 420px);
+    grid-template-areas:
+      'head head'
+      'card side';
+    justify-content: center;
+    align-items: start;
+    column-gap: 34px;
+  }
+
+  .duo__head {
+    grid-area: head;
+    max-width: none;
+  }
+
+  .duo .card {
+    grid-area: card;
+    width: 100%;
+  }
+
+  .duo__side {
+    grid-area: side;
+  }
+}
+
+/* A card that only shows playback: not a key, and the page scrolls under a finger. */
+.card--still {
+  cursor: default;
+  touch-action: auto;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn--go {
+  background: var(--branch-i);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+a.btn {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.status {
+  min-height: 1.4em;
+  font-weight: 600;
+}
+
+.status:empty {
+  display: none;
+}
+
+/* Text fields */
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg);
+  border: var(--line) solid var(--ink);
+  border-radius: 14px;
+  box-shadow: inset 2px 3px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  resize: vertical;
+}
+
+.input::placeholder {
+  color: var(--ink-soft);
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.input--mono {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+textarea.input {
+  min-height: 62px;
+}
+
+/* Where a translation appears. */
+.result {
+  display: block;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 2.5px dashed var(--ink);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.result--mono {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.result--big {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.result.is-empty {
+  color: var(--ink-soft);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Tabs: two slabs, the chosen one pushed in. */
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tabs__tab {
+  min-height: 48px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--drop);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.tabs__tab[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+/* The answer to a secret message. */
+
+.reveal {
+  padding: 14px;
+  background: var(--bg);
+  border: 2.5px dashed var(--ink);
+  border-radius: 16px;
+}
+
+.reveal:focus {
+  outline: none;
+}
+
+.reveal__verdict {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.reveal--solved .reveal__verdict::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  background: var(--success);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+}
+
+.reveal__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.reveal__word {
+  display: flex;
+  gap: 5px;
+}
+
+/* The lamp: the whole screen goes dark and blinks with the code. Tap to stop. */
+
+.lamp {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: end center;
+  padding: 0 20px max(28px, env(safe-area-inset-bottom));
+  background: var(--ink);
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.lamp.is-on {
+  background: #fffdf5;
+  color: var(--ink-soft);
+}
+
+/* Four sections do not fit a phone's top bar at full size. */
+@media (max-width: 520px) {
+  .nav {
+    gap: 2px;
+  }
+
+  .nav__link {
+    padding: 0 9px;
+    font-size: 15px;
+  }
+}

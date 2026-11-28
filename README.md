@@ -27,9 +27,9 @@ prints. Sound needs one tap first; browsers do not start audio before that.
 ```
 src/
   core/      alphabet and tree, timing, classifier, playback timeline, settings,
-             calibration. No DOM, no audio, fully unit-tested.
+             calibration, message codec. No DOM, no audio, fully unit-tested.
   audio/     context (one AudioContext), tone (the beep), scheduler (playback on
-             the audio clock), sfx (interface sounds)
+             the audio clock), sfx (interface sounds), wav (offline render + WAV encoder)
   input/     keyer: pointer + Space + Enter merged into one press/release stream
   storage/   versioned localStorage
   ui/        tree/ (layout data + SVG renderer), components/, screens/ (one per route)
@@ -43,5 +43,13 @@ on made-up timelines.
 
 ## Status
 
-Phase 1 (the key, the tree, HELP playback, settings and calibration) is built.
-Sharing, the daily challenge, stats, PWA and lessons are not built yet.
+Phase 1 (the key, the tree, HELP playback, settings and calibration) and
+Phase 2 (secret message links, the translator, WAV export, sharing) are built.
+The daily challenge, stats, PWA and lessons are not built yet.
+
+## Secret message links
+
+A message lives entirely in its link: `#/m/<payload>`. The payload is lightly
+scrambled so the answer cannot be read off the address bar, and carries a
+checksum so a cut-off link is reported as broken. It is not encryption; anyone
+who reads the source can decode it.

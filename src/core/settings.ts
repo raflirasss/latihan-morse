@@ -3,7 +3,7 @@
  * anything (old saves, hand-edited storage, garbage) into a valid Settings.
  */
 
-import { DEFAULT_TIMING } from './timing';
+import { DEFAULT_TIMING, playbackFromWpm, type PlaybackTiming } from './timing';
 
 export interface Settings {
   toneHz: number;
@@ -86,4 +86,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     reduceMotion: bool(r.reduceMotion, d.reduceMotion),
     uiSounds: bool(r.uiSounds, d.uiSounds),
   };
+}
+
+/** Practice playback timing for these settings, optionally at a different character speed. */
+export function playbackTiming(s: Settings, wpm: number = s.wpm): PlaybackTiming {
+  return playbackFromWpm(wpm, s.farnsworth ? Math.min(s.overallWpm, wpm) : wpm);
 }

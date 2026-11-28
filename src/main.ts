@@ -7,6 +7,7 @@ import './styles/base.css';
 import './styles/tree.css';
 import './styles/play.css';
 import './styles/settings.css';
+import './styles/share.css';
 
 import { audioRunning, setVolume, unlockAudio, warmAudio } from './audio/context';
 import { setSfxEnabled } from './audio/sfx';
@@ -17,8 +18,10 @@ import { getSettings, onSettings } from './storage/store';
 import { S } from './strings';
 import { h, svg } from './ui/dom';
 import { setReduceMotion } from './ui/motion';
+import { messageScreen } from './ui/screens/message';
 import { playScreen } from './ui/screens/play';
 import { settingsScreen } from './ui/screens/settings';
+import { translateScreen } from './ui/screens/translate';
 
 interface Route {
   screen: Screen;
@@ -28,6 +31,8 @@ interface Route {
 
 const ROUTES: Readonly<Record<string, Route>> = {
   play: { screen: playScreen, title: S.play.title, nav: S.nav.play },
+  m: { screen: messageScreen, title: S.secret.title, nav: S.nav.secret },
+  translate: { screen: translateScreen, title: S.translate.title, nav: S.nav.translate },
   settings: { screen: settingsScreen, title: S.settings.title, nav: S.nav.settings },
 };
 
