@@ -1,0 +1,252 @@
+/* Settings: panels of sliders and switches. */
+
+.settings {
+  display: grid;
+  gap: 20px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 6px 0 28px;
+  justify-items: stretch;
+}
+
+.settings__head h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.settings__head p {
+  color: var(--ink-soft);
+}
+
+.settings > .btn {
+  justify-self: start;
+}
+
+.panel {
+  display: grid;
+  gap: 20px;
+  padding: 18px 18px 22px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 22px;
+  box-shadow: var(--drop-big);
+}
+
+.panel__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.panel__lead {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.panel > .btn {
+  justify-self: start;
+}
+
+/* Fields */
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field.is-disabled {
+  opacity: 0.45;
+}
+
+.field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__value,
+.readout {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.field__value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.field__hint,
+.readout {
+  color: var(--ink-soft);
+  font-size: 14.5px;
+}
+
+.readout {
+  font-size: 13px;
+}
+
+.field--switch {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+/* Slider: a fat track that fills up, and a knob you can actually grab. */
+
+.range {
+  --fill: 50%;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 14px;
+  background: linear-gradient(to right, var(--branch-i) var(--fill), var(--bg) var(--fill));
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+}
+
+.range::-moz-range-track {
+  height: 8px;
+  background: linear-gradient(to right, var(--branch-i) var(--fill), var(--bg) var(--fill));
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+}
+
+.range::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 2px 3px 0 var(--ink);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 2px 3px 0 var(--ink);
+}
+
+.range:disabled {
+  cursor: not-allowed;
+}
+
+/* Switch: the knob slides and fills, so on and off differ by more than colour. */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 36px;
+  padding: 0;
+  background: var(--bg);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.switch__knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  transition:
+    transform 140ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    background 120ms;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--root-t);
+}
+
+.switch[aria-checked='true'] .switch__knob {
+  background: var(--ink);
+  transform: translateX(26px);
+}
+
+/* Calibration */
+
+.calib {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--bg);
+  border: 2.5px dashed var(--ink);
+  border-radius: 16px;
+}
+
+.calib__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.calib__pips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.pip {
+  height: 16px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+}
+
+.pip--dit { width: 16px; }
+.pip--dah { width: 34px; }
+.pip--dit.is-on { background: var(--branch-i); }
+.pip--dah.is-on { background: var(--branch-a); }
+
+.pad {
+  min-height: 96px;
+  background: var(--branch-a);
+  border: var(--line) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 4px 6px 0 var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.pad.is-down {
+  transform: translate(4px, 6px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.calib__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

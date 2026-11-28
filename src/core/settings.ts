@@ -1,0 +1,89 @@
+/**
+ * The shape of the user's settings, their limits, and a sanitiser that turns
+ * anything (old saves, hand-edited storage, garbage) into a valid Settings.
+ */
+
+import { DEFAULT_TIMING } from './timing';
+
+export interface Settings {
+  toneHz: number;
+  /** 0-100. */
+  volume: number;
+  /** Character speed for practice playback. */
+  wpm: number;
+  /** Farnsworth spacing: keep characters at `wpm`, stretch the gaps. */
+  farnsworth: boolean;
+  /** Overall speed when Farnsworth spacing is on. Never above `wpm`. */
+  overallWpm: number;
+  dotDashThreshold: number;
+  letterCommit: number;
+  wordCommit: number;
+  pathHold: number;
+  showLabels: boolean;
+  reduceMotion: boolean;
+  uiSounds: boolean;
+}
+
+export const LIMITS = {
+  toneHz: { min: 400, max: 1200, step: 10 },
+  volume: { min: 0, max: 100, step: 1 },
+  wpm: { min: 5, max: 30, step: 1 },
+  overallWpm: { min: 3, max: 30, step: 1 },
+  dotDashThreshold: { min: 80, max: 600, step: 10 },
+  letterCommit: { min: 300, max: 2000, step: 50 },
+  wordCommit: { min: 600, max: 4000, step: 50 },
+  pathHold: { min: 200, max: 2500, step: 50 },
+} as const;
+
+export type NumericSetting = keyof typeof LIMITS;
+
+/** A word pause has to be clearly longer than a letter pause to mean anything. */
+export const MIN_WORD_OVER_LETTER = 200;
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  toneHz: DEFAULT_TIMING.toneHz,
+  volume: 60,
+  wpm: 1200 / DEFAULT_TIMING.unit,
+  farnsworth: false,
+  overallWpm: 8,
+  dotDashThreshold: DEFAULT_TIMING.input.dotDashThreshold,
+  letterCommit: DEFAULT_TIMING.input.letterCommit,
+  wordCommit: DEFAULT_TIMING.input.wordCommit,
+  pathHold: DEFAULT_TIMING.input.pathHold,
+  showLabels: true,
+  reduceMotion: false,
+  uiSounds: true,
+};
+
+function num(value: unknown, key: NumericSetting): number {
+  const { min, max } = LIMITS[key];
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SETTINGS[key];
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function bool(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+export function sanitizeSettings(raw: unknown): Settings {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_SETTINGS;
+
+  const wpm = num(r.wpm, 'wpm');
+  const letterCommit = num(r.letterCommit, 'letterCommit');
+
+  return {
+    toneHz: num(r.toneHz, 'toneHz'),
+    volume: num(r.volume, 'volume'),
+    wpm,
+    farnsworth: bool(r.farnsworth, d.farnsworth),
+    overallWpm: Math.min(wpm, num(r.overallWpm, 'overallWpm')),
+    dotDashThreshold: num(r.dotDashThreshold, 'dotDashThreshold'),
+    letterCommit,
+    wordCommit: Math.max(num(r.wordCommit, 'wordCommit'), letterCommit + MIN_WORD_OVER_LETTER),
+    pathHold: num(r.pathHold, 'pathHold'),
+    showLabels: bool(r.showLabels, d.showLabels),
+    reduceMotion: bool(r.reduceMotion, d.reduceMotion),
+    uiSounds: bool(r.uiSounds, d.uiSounds),
+  };
+}

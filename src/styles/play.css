@@ -1,0 +1,241 @@
+/* The Play screen: strip on top, card in the middle, key underneath (phones) or beside it (desktop). */
+
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  justify-items: center;
+}
+
+.play__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* As wide as the screen allows, as long as strip, card and key still fit without scrolling. */
+.play .card {
+  width: min(100%, max(250px, calc((100dvh - 262px) * 0.94)));
+}
+
+/* Phones: the card is the key, so everything else shares one row and the card gets the height. */
+.play__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.play__row {
+  display: flex;
+  gap: 10px;
+}
+
+.play__row .btn {
+  min-height: 60px;
+  padding-inline: 12px;
+}
+
+.play__hint {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 15px;
+  text-align: center;
+}
+
+@media (max-height: 760px) {
+  .play__hint {
+    display: none;
+  }
+}
+
+/* The big key */
+
+.btn--key {
+  flex-direction: column;
+  gap: 0;
+  min-height: 60px;
+  background: var(--branch-i);
+  border-radius: 22px;
+  box-shadow: 4px 6px 0 var(--ink);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.btn--key:active,
+.btn--key.is-down {
+  transform: translate(4px, 6px);
+}
+
+.btn__big {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+}
+
+/* Only on desktop, where the key is tall enough to carry a second line. */
+.btn__small {
+  display: none;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* Output strip: a tray that letter tiles drop into. */
+
+.strip {
+  flex: 1;
+  min-width: 0;
+  height: 62px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+  border: var(--line) solid var(--ink);
+  border-radius: 18px;
+  box-shadow: inset 3px 4px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  overflow: hidden;
+}
+
+.strip__scroll {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.strip__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.strip__tape {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.strip__empty {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 40px;
+  /* A little white in the paint keeps ink text above 4.5:1 on every branch. */
+  background: color-mix(in srgb, var(--c) 82%, #fff);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 2px 3px 0 var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tile-gap {
+  flex: none;
+  width: 16px;
+}
+
+.tile.is-arriving {
+  visibility: hidden;
+}
+
+.tile.is-landed {
+  animation: tile-land 220ms ease-out;
+}
+
+@keyframes tile-land {
+  0% { transform: scale(1.18, 0.82) translateY(3px); }
+  55% { transform: scale(0.94, 1.08); }
+  100% { transform: none; }
+}
+
+.tile--flying {
+  position: fixed;
+  z-index: 20;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* The letter still being keyed: its dits and dahs so far. */
+.strip__pending {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 40px;
+  padding: 0 9px;
+  border: 2.5px dashed var(--ink);
+  border-radius: 10px;
+}
+
+.sig {
+  height: 10px;
+  background: var(--ink);
+  border-radius: 5px;
+}
+
+.sig--dit { width: 10px; }
+.sig--dah { width: 26px; }
+
+/* Desktop: card in the middle, strip above, key and modes to the right. */
+@media (min-width: 940px) {
+  .play {
+    grid-template-columns: auto 260px;
+    grid-template-areas:
+      'top top'
+      'card side';
+    justify-content: center;
+    align-items: start;
+    column-gap: 30px;
+    row-gap: 18px;
+    padding-top: 6px;
+  }
+
+  .play__top { grid-area: top; }
+
+  .play .card {
+    grid-area: card;
+    width: clamp(380px, calc((100dvh - 196px) * 0.94), 640px);
+  }
+
+  .play__side {
+    grid-area: side;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  .play__row {
+    display: grid;
+    gap: 12px;
+  }
+
+  .play__row .btn {
+    min-height: 48px;
+    padding-inline: 18px;
+  }
+
+  .play__hint {
+    display: block;
+    text-align: left;
+  }
+
+  .btn--key {
+    min-height: 132px;
+  }
+
+  .btn__small {
+    display: block;
+  }
+}

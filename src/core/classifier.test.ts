@@ -1,0 +1,291 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cancel,
+  initialState,
+  isIdle,
+  press,
+  release,
+  tick,
+  type ClassifierEvent,
+  type ClassifierState,
+} from './classifier';
+import { MORSE, letterAt } from './morse';
+import { DEFAULT_TIMING } from './timing';
+
+const CFG = DEFAULT_TIMING.input; // threshold 200, letter 600, word 1400
+
+type Action = ['press' | 'release' | 'tick' | 'cancel', number];
+
+/** Drive the classifier with a fake timeline and collect everything it emits. */
+function run(actions: Action[], from: ClassifierState = initialState()) {
+  let state = from;
+  const events: ClassifierEvent[] = [];
+  for (const [kind, t] of actions) {
+    const step =
+      kind === 'press'
+        ? press(state, t, CFG)
+        : kind === 'release'
+          ? release(state, t, CFG)
+          : kind === 'cancel'
+            ? cancel(state, t)
+            : tick(state, t, CFG);
+    state = step.state;
+    events.push(...step.events);
+  }
+  return { state, events };
+}
+
+/** Key a code with comfortable timing starting at `t0`. Returns the actions and the last release time. */
+function key(code: string, t0 = 0): { actions: Action[]; end: number } {
+  const actions: Action[] = [];
+  let t = t0;
+  for (const signal of code) {
+    actions.push(['press', t]);
+    t += signal === '.' ? 80 : 320;
+    actions.push(['release', t]);
+    t += 120;
+  }
+  return { actions, end: t - 120 };
+}
+
+const types = (events: ClassifierEvent[]) => events.map((e) => e.type);
+const letters = (events: ClassifierEvent[]) =>
+  events.flatMap((e) => (e.type === 'letter' ? [e.letter] : e.type === 'space' ? [' '] : [])).join('');
+
+describe('dit or dah', () => {
+  it('lights the dit child the moment the key goes down', () => {
+    const { events } = run([['press', 0]]);
+    expect(events).toEqual([{ type: 'down', preview: '.' }]);
+  });
+
+  it('locks a short press in as a dit', () => {
+    const { events, state } = run([['press', 0], ['release', 90]]);
+    expect(events.at(-1)).toEqual({ type: 'signal', signal: '.', code: '.' });
+    expect(state.code).toBe('.');
+  });
+
+  it('swaps to the dah child once the press crosses the threshold', () => {
+    const { events } = run([['press', 0], ['tick', 199], ['tick', 200], ['tick', 260], ['release', 340]]);
+    expect(events).toEqual([
+      { type: 'down', preview: '.' },
+      { type: 'swap', from: '.', preview: '-' },
+      { type: 'signal', signal: '-', code: '-' },
+    ]);
+  });
+
+  it('treats a press of exactly the threshold as a dah, one ms less as a dit', () => {
+    expect(run([['press', 0], ['release', 199]]).events.at(-1)).toMatchObject({ signal: '.' });
+    expect(run([['press', 0], ['release', 200]]).events.at(-1)).toMatchObject({ signal: '-' });
+  });
+
+  it('still emits the swap when no tick ran before the release', () => {
+    const { events } = run([['press', 1000], ['release', 1400]]);
+    expect(types(events)).toEqual(['down', 'swap', 'signal']);
+  });
+
+  it('keeps a very long hold as a single dah', () => {
+    const { events, state } = run([['press', 0], ['tick', 250], ['tick', 5000], ['release', 12_000]]);
+    expect(types(events)).toEqual(['down', 'swap', 'signal']);
+    expect(state.code).toBe('-');
+  });
+
+  it('does not commit anything while the key is held', () => {
+    const { events } = run([...key('.').actions, ['press', 200], ['tick', 5000]]);
+    expect(types(events)).not.toContain('letter');
+  });
+
+  it('ignores a second press while one is down, and a release with nothing down', () => {
+    const base = run([['press', 0]]);
+    expect(press(base.state, 50, CFG)).toEqual({ state: base.state, events: [] });
+    const idle = initialState();
+    expect(release(idle, 10, CFG)).toEqual({ state: idle, events: [] });
+    expect(cancel(idle, 10)).toEqual({ state: idle, events: [] });
+  });
+});
+
+describe('letters', () => {
+  it('keys .-.. through E, A, R, L and outputs L', () => {
+    const { actions, end } = key(MORSE.L);
+    const { events } = run([...actions, ['tick', end + 600]]);
+    const path = events.flatMap((e) => (e.type === 'signal' ? [letterAt(e.code)] : []));
+    expect(path).toEqual(['E', 'A', 'R', 'L']);
+    expect(events.at(-1)).toEqual({ type: 'letter', letter: 'L', code: '.-..' });
+  });
+
+  it('decodes every letter of the alphabet', () => {
+    for (const [letter, code] of Object.entries(MORSE)) {
+      const { actions, end } = key(code);
+      expect(letters(run([...actions, ['tick', end + 600]]).events)).toBe(letter);
+    }
+  });
+
+  it('commits at exactly letterCommit of silence, not one ms sooner', () => {
+    const { actions, end } = key('.-');
+    const before = run([...actions, ['tick', end + 599]]);
+    expect(types(before.events)).not.toContain('letter');
+    expect(before.state.code).toBe('.-');
+
+    const after = run([...actions, ['tick', end + 600]]);
+    expect(letters(after.events)).toBe('A');
+    expect(after.state.code).toBe('');
+  });
+
+  it('continues the same letter when the next press comes just under the commit', () => {
+    const { actions, end } = key('.');
+    const { events } = run([...actions, ['press', end + 599], ['release', end + 650], ['tick', end + 1300]]);
+    expect(letters(events)).toBe('I');
+  });
+
+  it('commits the letter first when the next press arrives at the commit boundary', () => {
+    const { actions, end } = key('.');
+    const { events } = run([...actions, ['press', end + 600]]);
+    expect(events.slice(-2)).toEqual([
+      { type: 'letter', letter: 'E', code: '.' },
+      { type: 'down', preview: '.' },
+    ]);
+  });
+
+  it('handles very fast taps', () => {
+    const taps: Action[] = [
+      ['press', 0], ['release', 12],
+      ['press', 15], ['release', 26],
+      ['press', 30], ['release', 41],
+    ];
+    expect(letters(run([...taps, ['tick', 641]]).events)).toBe('S');
+  });
+
+  it('gives the same result however often tick is called', () => {
+    const { actions, end } = key('-.-.');
+    const sparse = run([...actions, ['tick', end + 700]]);
+    const dense: Action[] = [];
+    let i = 0;
+    for (let t = 0; t <= end + 700; t += 7) {
+      while (i < actions.length && actions[i]![1] <= t) dense.push(actions[i++]!);
+      dense.push(['tick', t]);
+    }
+    expect(letters(run(dense).events)).toBe('C');
+    expect(letters(sparse.events)).toBe('C');
+  });
+
+  it('commits a letter only once', () => {
+    const { actions, end } = key('-');
+    const { events } = run([...actions, ['tick', end + 600], ['tick', end + 700], ['tick', end + 900]]);
+    expect(letters(events)).toBe('T');
+  });
+});
+
+describe('words', () => {
+  it('inserts a space at exactly wordCommit of silence', () => {
+    const { actions, end } = key('.');
+    expect(letters(run([...actions, ['tick', end + 1399]]).events)).toBe('E');
+    expect(letters(run([...actions, ['tick', end + 1400]]).events)).toBe('E ');
+  });
+
+  it('emits letter then space when one late tick covers both', () => {
+    const { actions, end } = key('--');
+    expect(types(run([...actions, ['tick', end + 9000]]).events).slice(-2)).toEqual(['letter', 'space']);
+  });
+
+  it('never inserts a leading or a double space', () => {
+    expect(run([['tick', 5000], ['tick', 10_000]]).events).toEqual([]);
+    const { actions, end } = key('.');
+    const { events } = run([...actions, ['tick', end + 1400], ['tick', end + 4000], ['tick', end + 9000]]);
+    expect(letters(events)).toBe('E ');
+  });
+
+  it('skips the space when the next letter starts in time', () => {
+    const first = key('....');
+    const second = key('..', first.end + 1000);
+    const { events } = run([...first.actions, ...second.actions, ['tick', second.end + 600]]);
+    expect(letters(events)).toBe('HI');
+  });
+
+  it('spells words separated by long pauses', () => {
+    const h = key('....');
+    const i = key('..', h.end + 800);
+    const m = key('--', i.end + 1600);
+    const { events, state } = run([...h.actions, ...i.actions, ...m.actions, ['tick', m.end + 2000]]);
+    expect(letters(events)).toBe('HI M ');
+    expect(isIdle(state)).toBe(true);
+  });
+});
+
+describe('invalid paths', () => {
+  it('rejects a fifth signal as soon as the key goes down', () => {
+    const { actions, end } = key('....');
+    const { events, state } = run([...actions, ['press', end + 150]]);
+    expect(events.at(-1)).toEqual({ type: 'invalid', at: '....' });
+    expect(state.code).toBe('');
+
+    const after = run([['release', end + 250], ['tick', end + 900]], state);
+    expect(after.events).toEqual([]);
+    expect(after.state.code).toBe('');
+  });
+
+  it('rejects any signal after O', () => {
+    const { actions, end } = key('---');
+    expect(run([...actions, ['press', end + 100]]).events.at(-1)).toEqual({ type: 'invalid', at: '---' });
+  });
+
+  it('rejects a dah where the tree only continues with a dit', () => {
+    for (const code of [MORSE.U, MORSE.R]) {
+      const { actions, end } = key(code);
+      const start = end + 100;
+      const { events, state } = run([...actions, ['press', start], ['tick', start + 200]]);
+      expect(types(events).slice(-2)).toEqual(['down', 'invalid']);
+      expect(state.code).toBe('');
+      // Releasing the rejected press keys nothing.
+      expect(run([['release', start + 400]], state).events).toEqual([]);
+    }
+  });
+
+  it('still allows the dit after U and R', () => {
+    const { actions, end } = key('..-.');
+    expect(letters(run([...actions, ['tick', end + 600]]).events)).toBe('F');
+  });
+
+  it('recovers cleanly: the next letter works and the word still gets its space', () => {
+    const h = key('....');
+    const bad: Action[] = [['press', h.end + 100], ['release', h.end + 150]]; // fifth signal, H is lost
+    const e = key('.', h.end + 400);
+    const i = key('..', e.end + 700);
+    const { events } = run([...h.actions, ...bad, ...e.actions, ...i.actions, ['tick', i.end + 1400]]);
+    expect(types(events)).toContain('invalid');
+    expect(letters(events)).toBe('EI ');
+  });
+});
+
+describe('cancel', () => {
+  it('drops the press without keying anything', () => {
+    const { events, state } = run([['press', 0], ['cancel', 90]]);
+    expect(events).toEqual([
+      { type: 'down', preview: '.' },
+      { type: 'abort', preview: '.' },
+    ]);
+    expect(state.code).toBe('');
+    expect(state.pressedAt).toBeNull();
+  });
+
+  it('un-lights the dah preview when cancelled after the swap', () => {
+    const { events } = run([['press', 0], ['tick', 300], ['cancel', 350]]);
+    expect(events.at(-1)).toEqual({ type: 'abort', preview: '-' });
+  });
+
+  it('keeps the signals already locked in', () => {
+    const { actions, end } = key('.-');
+    const { events } = run([...actions, ['press', end + 100], ['cancel', end + 180], ['tick', end + 180 + 600]]);
+    expect(letters(events)).toBe('A');
+  });
+});
+
+describe('isIdle', () => {
+  it('reports pending work', () => {
+    expect(isIdle(initialState())).toBe(true);
+    expect(isIdle(run([['press', 0]]).state)).toBe(false);
+    const keyed = run(key('.').actions);
+    expect(isIdle(keyed.state)).toBe(false); // letter pending
+    const committed = run([['tick', 80 + 600]], keyed.state);
+    expect(isIdle(committed.state)).toBe(false); // space pending
+    expect(isIdle(run([['tick', 80 + 1400]], committed.state).state)).toBe(true);
+  });
+});

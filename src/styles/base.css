@@ -1,0 +1,245 @@
+/* Tokens, reset, page chrome and the shared button. */
+
+:root {
+  --bg: #fff6e5;
+  --panel: #ffffff;
+  --ink: #1e1b2e;
+  --muted: #b9b2a6;
+  /* --muted is too pale for text; this is the quiet text colour (7:1 on white). */
+  --ink-soft: #5a546b;
+
+  --branch-i: #ffc633;
+  --branch-a: #ff6f59;
+  --branch-n: #3a86ff;
+  --branch-m: #9b5de5;
+  --root-e: #ff9f1c;
+  --root-t: #2ec4b6;
+  --success: #2ec4b6;
+  --error: #ff4d6d;
+
+  --font: 'Fredoka', ui-rounded, 'Trebuchet MS', system-ui, sans-serif;
+  --mono: 'Space Mono', ui-monospace, Consolas, monospace;
+
+  --line: 3px;
+  --drop: 3px 4px 0 var(--ink);
+  --drop-big: 6px 7px 0 var(--ink);
+}
+
+/* Each branch of the tree owns one colour; anything tagged with it picks it up. */
+[data-branch='e'] { --c: var(--root-e); }
+[data-branch='t'] { --c: var(--root-t); }
+[data-branch='i'] { --c: var(--branch-i); }
+[data-branch='a'] { --c: var(--branch-a); }
+[data-branch='n'] { --c: var(--branch-n); }
+[data-branch='m'] { --c: var(--branch-m); }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--branch-n);
+  outline-offset: 3px;
+}
+
+.screen:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#app {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+/* Top bar */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 0 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.brand__mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.brand__card { fill: var(--panel); }
+.brand__dit { fill: var(--branch-i); }
+.brand__dah { fill: var(--branch-a); }
+.brand__mark > * {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.brand__name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.nav {
+  display: flex;
+  gap: 6px;
+}
+
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--line) solid transparent;
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav__link:hover {
+  border-color: var(--ink);
+}
+
+.nav__link[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+@media (max-width: 420px) {
+  .brand__name {
+    display: none;
+  }
+}
+
+/* Buttons: a slab with a hard shadow that you push down into it. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 8px 18px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 15px;
+  box-shadow: var(--drop);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.btn:active,
+.btn.is-down {
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn--icon {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+.btn--quiet {
+  background: transparent;
+  box-shadow: none;
+}
+
+.btn--quiet:active {
+  transform: none;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* A toggle shows its state with a lamp that fills in, not just with colour. */
+.btn--toggle::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+}
+
+.btn--toggle[aria-pressed='true'] {
+  background: var(--root-t);
+}
+
+.btn--toggle[aria-pressed='true']::before {
+  background: var(--ink);
+}
+
+.icon {
+  flex: none;
+}
+
+/* Reduced motion: lights still switch, nothing travels. */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
