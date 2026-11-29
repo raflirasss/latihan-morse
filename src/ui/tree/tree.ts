@@ -23,6 +23,13 @@ export interface TreeView {
   /** The antenna is transmitting (a tone is sounding). */
   setLive(on: boolean): void;
   setLabels(show: boolean): void;
+  /**
+   * Heatmap mode. Each node fills up like a gauge to its level (0-1); nodes
+   * missing from the map are shown as "no data yet". Pass null to leave it.
+   */
+  setHeat(levels: ReadonlyMap<string, number> | null): void;
+  /** Ring one node (a letter picked in a list), or none. */
+  setMarked(code: string | null): void;
   /** Where a node is on screen, or null if there is no such node. */
   rectOf(code: string): DOMRect | null;
 }
@@ -78,6 +85,8 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
   const id = `tree${++instances}`;
   const nodeEls = new Map<string, SVGGElement>();
   const topEls = new Map<string, SVGGElement>();
+  /** Each node's heat gauge and the height of a full gauge. */
+  const heatEls = new Map<string, { rect: SVGRectElement; full: number }>();
   const edgeEls = new Map<string, SVGGElement>();
   const edgeByChild = new Map(TREE_LAYOUT.edges.map((e) => [e.child, e]));
 
@@ -102,11 +111,16 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
 
   TREE_LAYOUT.nodes.forEach((node, i) => {
     const dah = node.signal === '-';
+    const clipId = `${id}-clip${i}`;
+    defs.append(svg('clipPath', { id: clipId }, shape(node, '')));
+    // The heat gauge: a rectangle that rises from the bottom of the node.
+    const w = dah ? NODE.dahW : NODE.ditR * 2;
+    const hgt = dah ? NODE.dahH : NODE.ditR * 2;
+    const heat = svg('rect', { class: 'node__heat', x: -w / 2, y: hgt / 2, width: w, height: 0 });
+    heatEls.set(node.code, { rect: heat, full: hgt });
     let fill: SVGElement;
     if (dah) {
       // A plain rectangle that grows inside a bar-shaped window.
-      const clipId = `${id}-clip${i}`;
-      defs.append(svg('clipPath', { id: clipId }, shape(node, '')));
       fill = svg(
         'g',
         { 'clip-path': `url(#${clipId})` },
@@ -126,6 +140,7 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
       'g',
       { class: 'node__top' },
       shape(node, 'node__face'),
+      svg('g', { 'clip-path': `url(#${clipId})` }, heat),
       fill,
       shape(node, 'node__outline'),
       svg('text', { class: 'node__label', dy: '0.36em' }, node.letter),
@@ -196,6 +211,28 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
   }
 
   const setLabels = (show: boolean) => el.classList.toggle('tree--nolabels', !show);
+
+  function setHeat(levels: ReadonlyMap<string, number> | null): void {
+    el.classList.toggle('tree--heat', levels !== null);
+    for (const node of TREE_LAYOUT.nodes) {
+      const g = nodeEls.get(node.code)!;
+      const { rect, full } = heatEls.get(node.code)!;
+      const level = levels?.get(node.code);
+      g.classList.toggle('is-nodata', levels !== null && level === undefined);
+      const h = level === undefined ? 0 : Math.max(0, Math.min(1, level)) * full;
+      rect.setAttribute('y', String(round(full / 2 - h)));
+      rect.setAttribute('height', String(round(h)));
+      if (level === undefined) g.removeAttribute('data-heat');
+      else g.setAttribute('data-heat', String(Math.min(4, Math.floor(level * 5))));
+    }
+  }
+
+  let marked: string | null = null;
+  function setMarked(code: string | null): void {
+    if (marked !== null) nodeEls.get(marked)?.classList.remove('is-marked');
+    if (code !== null) nodeEls.get(code)?.classList.add('is-marked');
+    marked = code;
+  }
   setLabels(options.labels ?? true);
 
   return {
@@ -205,6 +242,8 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
     burst,
     setLive: (on) => el.classList.toggle('is-live', on),
     setLabels,
+    setHeat,
+    setMarked,
     rectOf: (code) => topEls.get(code)?.getBoundingClientRect() ?? null,
   };
 }

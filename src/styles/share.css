@@ -269,19 +269,14 @@ textarea.input {
   cursor: pointer;
 }
 
-.lamp.is-on {
+.lamp--white.is-on {
   background: #fffdf5;
   color: var(--ink-soft);
 }
 
-/* Four sections do not fit a phone's top bar at full size. */
-@media (max-width: 520px) {
-  .nav {
-    gap: 2px;
-  }
-
-  .nav__link {
-    padding: 0 9px;
-    font-size: 15px;
-  }
+/* SOS: red, not white, and slow enough to stay under three flashes a second. */
+.lamp--alarm.is-on {
+  background: var(--error);
+  color: var(--ink);
 }
+

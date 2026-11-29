@@ -14,8 +14,13 @@ export const TAPE_MAX = 160;
 
 export interface Strip {
   el: HTMLElement;
-  /** Append a letter. Given a starting rectangle, it flies in from there. */
-  addLetter(letter: Letter, from: DOMRect | null): void;
+  /**
+   * Append a letter. Given a starting rectangle, it flies in from there.
+   * A `reply` tile is the card talking back, drawn hollow.
+   */
+  addLetter(letter: Letter, from: DOMRect | null, reply?: boolean): void;
+  /** Replace everything with this text, without animation. */
+  set(text: string): void;
   addSpace(): void;
   /** Signals keyed so far for the unfinished letter, e.g. ".-". */
   setPending(code: string): void;
@@ -61,6 +66,7 @@ export function createStrip(initial: string): Strip {
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
 
     const flyer = tile(letter);
+    flyer.className = target.className;
     flyer.classList.add('tile--flying');
     flyer.setAttribute('aria-hidden', 'true');
     flyer.style.left = `${to.left}px`;
@@ -89,11 +95,16 @@ export function createStrip(initial: string): Strip {
 
   return {
     el,
-    addLetter(letter, from) {
+    addLetter(letter, from, reply = false) {
       const target = tile(letter);
+      if (reply) target.classList.add('tile--reply');
       tape.append(target);
       refresh();
       if (from && motionOK() && typeof target.animate === 'function') fly(target, letter, from);
+    },
+    set(text) {
+      tape.replaceChildren(...Array.from(text, (ch) => (isLetter(ch) ? tile(ch) : gap())));
+      refresh();
     },
     addSpace() {
       tape.append(gap());

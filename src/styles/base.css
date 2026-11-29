@@ -138,8 +138,17 @@ button {
 }
 
 .nav {
+  position: relative;
+}
+
+.nav__links {
   display: flex;
-  gap: 6px;
+  gap: 4px;
+}
+
+/* Only on narrow screens: the button that opens the section list. */
+.nav__toggle {
+  display: none;
 }
 
 .nav__link {
@@ -167,6 +176,63 @@ button {
 @media (max-width: 420px) {
   .brand__name {
     display: none;
+  }
+}
+
+/* Six sections do not fit a phone's top bar: fold them into a menu. */
+@media (max-width: 759px) {
+  .nav__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 16px;
+    background: var(--ink);
+    border: var(--line) solid var(--ink);
+    border-radius: 999px;
+    color: var(--bg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nav__chevron {
+    width: 9px;
+    height: 9px;
+    margin-top: -4px;
+    border-right: 3px solid currentColor;
+    border-bottom: 3px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 120ms;
+  }
+
+  .nav.is-open .nav__chevron {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+
+  .nav__links {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 190px;
+    padding: 8px;
+    background: var(--panel);
+    border: var(--line) solid var(--ink);
+    border-radius: 18px;
+    box-shadow: var(--drop-big);
+  }
+
+  .nav.is-open .nav__links {
+    display: flex;
+  }
+
+  .nav__link {
+    min-height: 46px;
+    padding: 0 14px;
   }
 }
 

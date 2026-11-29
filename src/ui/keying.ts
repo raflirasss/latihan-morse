@@ -19,8 +19,9 @@ import {
   type Step,
 } from '../core/classifier';
 import { pathTo, type Letter } from '../core/morse';
+import { recordKeyed } from '../core/stats';
 import { createKeyer } from '../input/keyer';
-import { getSettings } from '../storage/store';
+import { getSettings, updateStats } from '../storage/store';
 import { buzz } from './haptics';
 import type { TreeView } from './tree/tree';
 
@@ -53,6 +54,8 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   let linger: string[] | null = null;
   let lingerUntil = 0;
   let frame = 0;
+  /** When the first signal of the letter being keyed went down, for the keying-speed stats. */
+  let letterStart: number | null = null;
 
   const paint = () => tree.setLit(linger ?? pathTo(state.code), preview);
 
@@ -64,6 +67,8 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   function handle(e: ClassifierEvent, before: ClassifierState, t: number): void {
     switch (e.type) {
       case 'down':
+        // A preview one signal deep means this press starts a new letter.
+        if (e.preview.length === 1) letterStart = t;
         linger = null;
         preview = e.preview;
         keyDown();
@@ -86,6 +91,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
       case 'invalid':
         preview = null;
         linger = null;
+        letterStart = null;
         silence();
         buzz([30, 40, 30]);
         on.onPending?.('');
@@ -97,6 +103,13 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
         const s = getSettings();
         linger = pathTo(e.code);
         lingerUntil = (before.lastReleaseAt ?? t) + Math.max(s.pathHold, s.letterCommit);
+        // Speed is measured from the first press to the last release of the letter.
+        if (letterStart !== null && before.lastReleaseAt !== null) {
+          const ms = before.lastReleaseAt - letterStart;
+          const letter = e.letter;
+          updateStats((stats) => recordKeyed(stats, letter, ms));
+        }
+        letterStart = null;
         on.onPending?.('');
         on.onLetter?.(e.letter, e.code);
         break;
@@ -159,6 +172,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
       state = initialState();
       preview = null;
       linger = null;
+      letterStart = null;
       silence();
       paint();
       on.onPending?.('');

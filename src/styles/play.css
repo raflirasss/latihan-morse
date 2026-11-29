@@ -141,6 +141,12 @@
   line-height: 1;
 }
 
+/* The card talking back (the CQ egg): a hollow tile. */
+.tile--reply {
+  background: var(--panel);
+  border-style: dashed;
+}
+
 .tile-gap {
   flex: none;
   width: 16px;

@@ -1,0 +1,340 @@
+/**
+ * The daily challenge. Today's word plays on the tree (letters hidden), and
+ * you have five tries to name it, typed or keyed on the card. Each try is
+ * marked letter by letter; the result can be shared without spoiling it.
+ */
+
+import { unlockAudio } from '../../audio/context';
+import type { Playback } from '../../audio/scheduler';
+import { sfx } from '../../audio/sfx';
+import {
+  DAILY_ATTEMPTS,
+  cleanGuess,
+  grade,
+  isFinished,
+  isSolved,
+  localDay,
+  puzzleNumber,
+  recordDay,
+  shareText,
+  streakOn,
+  wordForDay,
+  type DailyRound,
+} from '../../core/daily';
+import { LIMITS, playbackTiming } from '../../core/settings';
+import { recordGuess } from '../../core/stats';
+import { buildTimeline } from '../../core/timeline';
+import type { Screen } from '../../router';
+import { getDaily, getSettings, onSettings, setDaily, updateStats } from '../../storage/store';
+import { S } from '../../strings';
+import { createCard } from '../components/card';
+import { confetti } from '../components/confetti';
+import { slider } from '../components/controls';
+import { icon } from '../components/icons';
+import { h } from '../dom';
+import { createKeying } from '../keying';
+import { canShare, shareOrCopy } from '../share';
+import { createTree } from '../tree/tree';
+import { playOnTree } from '../treePlayback';
+
+const T = S.daily;
+
+export const dailyScreen: Screen = (root) => {
+  const today = localDay(new Date());
+  const answer = wordForDay(today);
+  const number = puzzleNumber(today);
+
+  // Guesses from an earlier day are history; today starts clean.
+  let saved = getDaily();
+  if (saved.day !== today) {
+    saved = { ...saved, day: today, guesses: [] };
+    setDaily(saved);
+  }
+  let guesses = [...saved.guesses];
+  const round = (): DailyRound => ({ guesses, answer });
+
+  const tree = createTree({ labels: false });
+  const card = createCard(tree);
+  let wpm = getSettings().wpm;
+  let playback: Playback | null = null;
+  let played = false;
+  let alive = true;
+
+  // ---- Playback --------------------------------------------------------------
+
+  const playBtn = h('button', { class: 'btn btn--go', type: 'button' });
+  const showPlaying = (on: boolean) => {
+    playBtn.replaceChildren(icon(on ? 'stop' : 'play'), on ? T.stop : played ? T.again : T.play);
+  };
+  showPlaying(false);
+
+  function stop(): void {
+    if (!playback) return;
+    playback.stop();
+    playback = null;
+    showPlaying(false);
+  }
+  playBtn.addEventListener('click', () => {
+    if (playback) {
+      stop();
+      return;
+    }
+    void unlockAudio().then(() => {
+      if (!alive || playback) return;
+      keying.reset();
+      played = true;
+      showPlaying(true);
+      playback = playOnTree(tree, buildTimeline(answer, playbackTiming(getSettings(), wpm)), {
+        done() {
+          playback = null;
+          showPlaying(false);
+        },
+      });
+    });
+  });
+
+  const speed = slider({
+    id: 'daily-speed',
+    label: T.speed,
+    ...LIMITS.wpm,
+    value: wpm,
+    format: S.settings.wpm,
+    onInput(value) {
+      wpm = value;
+      stop();
+    },
+  });
+
+  // ---- The board -------------------------------------------------------------
+
+  const board = h('div', { class: 'board', role: 'list', 'aria-label': T.board });
+  const live = h('div', { class: 'board__row board__row--live', 'aria-hidden': 'true' });
+
+  function row(guess: string): HTMLElement {
+    const marks = grade(guess, answer);
+    const label = T.rowLabel(guess, marks.map((m) => (m === 'hit' ? T.hit : T.miss)).join(', '));
+    return h(
+      'div',
+      { class: 'board__row', role: 'listitem', 'aria-label': label },
+      ...Array.from(answer, (_, i) =>
+        h(
+          'span',
+          { class: `slot slot--${marks[i]}`, 'aria-hidden': 'true' },
+          guess[i] ?? '',
+          h('span', { class: 'slot__mark' }, marks[i] === 'hit' ? '●' : '▬'),
+        ),
+      ),
+    );
+  }
+
+  const paintLive = () => {
+    const typed = cleanGuess(input.value).slice(0, answer.length);
+    live.replaceChildren(
+      ...Array.from(answer, (_, i) => h('span', { class: typed[i] ? 'slot slot--typed' : 'slot' }, typed[i] ?? '')),
+    );
+  };
+
+  // ---- Guessing --------------------------------------------------------------
+
+  const input = h('input', {
+    class: 'input input--guess',
+    id: 'daily-guess',
+    type: 'text',
+    maxlength: answer.length + 4,
+    autocomplete: 'off',
+    autocapitalize: 'characters',
+    spellcheck: 'false',
+    enterkeyhint: 'done',
+    'aria-describedby': 'daily-guess-hint',
+  });
+  const backspace = h(
+    'button',
+    { class: 'btn btn--icon', type: 'button', 'aria-label': T.backspace },
+    icon('clear'),
+  );
+  const feedback = h('p', { class: 'status', role: 'status' });
+  const form = h(
+    'form',
+    { class: 'stack', novalidate: true },
+    h(
+      'div',
+      { class: 'field' },
+      h('label', { class: 'field__label', for: 'daily-guess' }, T.guess),
+      h('div', { class: 'row row--nowrap' }, input, backspace),
+      h('p', { class: 'field__hint', id: 'daily-guess-hint' }, T.guessHint(answer.length)),
+    ),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, T.check)),
+    feedback,
+  );
+
+  input.addEventListener('input', paintLive);
+  backspace.addEventListener('click', () => {
+    input.value = cleanGuess(input.value).slice(0, -1);
+    paintLive();
+  });
+
+  // ---- The end ---------------------------------------------------------------
+
+  const verdict = h('p', { class: 'reveal__verdict' });
+  const answerTiles = h('div', { class: 'reveal__tiles' });
+  const shareBtn = h('button', { class: 'btn btn--go', type: 'button' }, canShare() ? T.share : T.copy);
+  const shareStatus = h('p', { class: 'status', role: 'status' });
+  const record = h('p', { class: 'readout' });
+  const done = h(
+    'div',
+    { class: 'stack reveal', hidden: true, tabindex: -1 },
+    verdict,
+    answerTiles,
+    h('div', { class: 'row' }, shareBtn),
+    shareStatus,
+    h('p', { class: 'field__hint' }, T.tomorrow),
+    record,
+  );
+
+  shareBtn.addEventListener('click', () => {
+    const text = shareText(number, round());
+    const url = `${location.href.split('#')[0]}#/daily`;
+    void shareOrCopy({ title: T.shareTitle, text, url }, `${text}\n${url}`).then((outcome) => {
+      if (outcome === 'shared') shareStatus.textContent = T.shared;
+      else if (outcome === 'copied') shareStatus.textContent = T.copied;
+      else if (outcome === 'failed') shareStatus.textContent = T.copyFailed;
+    });
+  });
+
+  const streakChip = h('p', { class: 'chip' });
+  const paintStreak = () => {
+    const d = getDaily();
+    streakChip.textContent = T.streak(streakOn(d.streak, today), d.streak.best);
+    record.textContent = T.record(d.played, d.won);
+  };
+
+  function showEnd(celebrate: boolean): void {
+    stop();
+    keying.reset();
+    const solved = isSolved(round());
+    verdict.textContent = solved ? T.solved(guesses.indexOf(answer) + 1) : T.failed;
+    done.classList.toggle('reveal--solved', solved);
+    answerTiles.replaceChildren(...Array.from(answer, (ch) => h('span', { class: 'slot slot--hit' }, ch)));
+    form.hidden = true;
+    live.hidden = true;
+    done.hidden = false;
+    // The round is over: the letters can come back.
+    tree.setLabels(getSettings().showLabels);
+    paintStreak();
+    if (celebrate) {
+      done.focus({ preventScroll: true });
+      if (solved) {
+        sfx.chime();
+        confetti(card.el.getBoundingClientRect());
+      }
+    }
+  }
+
+  function submit(): void {
+    const guess = cleanGuess(input.value);
+    if (guess.length !== answer.length) {
+      feedback.textContent = T.tooShort(guess.length, answer.length);
+      return;
+    }
+    if (guesses.includes(guess)) {
+      feedback.textContent = T.already;
+      return;
+    }
+
+    guesses = [...guesses, guess];
+    updateStats((stats) => recordGuess(stats, guess, answer));
+    const finished = isFinished(round());
+    const d = getDaily();
+    setDaily({
+      ...d,
+      day: today,
+      guesses,
+      ...(finished && {
+        streak: recordDay(d.streak, today, isSolved(round())),
+        played: d.played + 1,
+        won: d.won + (isSolved(round()) ? 1 : 0),
+      }),
+    });
+
+    board.insertBefore(row(guess), live);
+    input.value = '';
+    paintLive();
+
+    if (finished) {
+      if (!isSolved(round())) sfx.oops();
+      showEnd(true);
+      return;
+    }
+    feedback.textContent = T.wrong(DAILY_ATTEMPTS - guesses.length);
+    card.wrong();
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submit();
+  });
+
+  // ---- The card as a key -----------------------------------------------------
+
+  const keying = createKeying(tree, {
+    onPress: stop,
+    onDown: (down) => card.el.classList.toggle('is-down', down),
+    onLetter(letter) {
+      if (isFinished(round())) return;
+      const typed = cleanGuess(input.value);
+      if (typed.length < answer.length) {
+        input.value = typed + letter;
+        paintLive();
+      }
+    },
+    onInvalid: () => card.wrong(),
+  });
+  keying.addArea(card.el);
+
+  const offSettings = onSettings((s) => {
+    if (isFinished(round())) tree.setLabels(s.showLabels);
+  });
+
+  // ---- Page ------------------------------------------------------------------
+
+  for (const guess of guesses) board.append(row(guess));
+  board.append(live);
+  paintLive();
+  paintStreak();
+
+  root.append(
+    h(
+      'div',
+      { class: 'duo' },
+      h(
+        'div',
+        { class: 'duo__head' },
+        h(
+          'header',
+          { class: 'page__head' },
+          h('div', { class: 'page__title-row' }, h('h1', {}, T.title(number)), streakChip),
+          h('p', {}, T.lead),
+        ),
+      ),
+      card.el,
+      h(
+        'section',
+        { class: 'panel duo__side' },
+        h('p', { class: 'readout' }, T.letters(answer.length)),
+        playBtn,
+        speed.el,
+        board,
+        form,
+        done,
+      ),
+    ),
+  );
+
+  if (isFinished(round())) showEnd(false);
+
+  return () => {
+    alive = false;
+    stop();
+    keying.destroy();
+    offSettings();
+  };
+};

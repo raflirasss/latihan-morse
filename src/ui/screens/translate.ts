@@ -15,6 +15,7 @@ import { getSettings, onSettings } from '../../storage/store';
 import { S } from '../../strings';
 import { createCard } from '../components/card';
 import { toggle } from '../components/controls';
+import { createLamp } from '../components/lamp';
 import { icon } from '../components/icons';
 import { h } from '../dom';
 import { buzz } from '../haptics';
@@ -57,8 +58,7 @@ export const translateScreen: Screen = (root) => {
   const status = h('p', { class: 'status', role: 'status' });
   const speedNote = h('p', { class: 'readout' });
 
-  const lamp = h('button', { class: 'lamp', type: 'button', hidden: true }, T.flashStop);
-  document.body.append(lamp);
+  const lamp = createLamp(T.flashStop, () => stop());
 
   const flash = toggle({
     id: 'tr-flash',
@@ -96,8 +96,7 @@ export const translateScreen: Screen = (root) => {
     if (!playback) return;
     playback.stop();
     playback = null;
-    lamp.hidden = true;
-    lamp.classList.remove('is-on');
+    lamp.hide();
     if (canVibrate && memory.vibrate) buzz(0);
     showPlaying(false);
   }
@@ -113,13 +112,13 @@ export const translateScreen: Screen = (root) => {
       if (!alive || playback) return;
       keying.reset();
       showPlaying(true);
-      lamp.hidden = !memory.flash;
+      if (memory.flash) lamp.show();
       playback = playOnTree(tree, buildTimeline(text, playbackTiming(getSettings())), {
         signalStart(s) {
-          lamp.classList.add('is-on');
+          lamp.set(true);
           if (canVibrate && memory.vibrate) buzz(Math.round(s.end - s.start));
         },
-        signalEnd: () => lamp.classList.remove('is-on'),
+        signalEnd: () => lamp.set(false),
         done: stop,
       });
     });
@@ -138,7 +137,6 @@ export const translateScreen: Screen = (root) => {
     refreshText();
   });
   playBtn.addEventListener('click', play);
-  lamp.addEventListener('click', stop);
   copyBtn.addEventListener('click', () => {
     void copyText(encodeText(textIn.value)).then((ok) => say(ok ? T.copied : T.copyFailed));
   });
@@ -316,6 +314,6 @@ export const translateScreen: Screen = (root) => {
     stop();
     keying.destroy();
     offSettings();
-    lamp.remove();
+    lamp.destroy();
   };
 };

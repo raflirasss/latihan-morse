@@ -8,7 +8,9 @@ import './styles/tree.css';
 import './styles/play.css';
 import './styles/settings.css';
 import './styles/share.css';
+import './styles/progress.css';
 
+import { registerSW } from 'virtual:pwa-register';
 import { audioRunning, setVolume, unlockAudio, warmAudio } from './audio/context';
 import { setSfxEnabled } from './audio/sfx';
 import { setToneHz } from './audio/tone';
@@ -18,9 +20,11 @@ import { getSettings, onSettings } from './storage/store';
 import { S } from './strings';
 import { h, svg } from './ui/dom';
 import { setReduceMotion } from './ui/motion';
+import { dailyScreen } from './ui/screens/daily';
 import { messageScreen } from './ui/screens/message';
 import { playScreen } from './ui/screens/play';
 import { settingsScreen } from './ui/screens/settings';
+import { statsScreen } from './ui/screens/stats';
 import { translateScreen } from './ui/screens/translate';
 
 interface Route {
@@ -31,8 +35,10 @@ interface Route {
 
 const ROUTES: Readonly<Record<string, Route>> = {
   play: { screen: playScreen, title: S.play.title, nav: S.nav.play },
+  daily: { screen: dailyScreen, title: S.nav.daily, nav: S.nav.daily },
   m: { screen: messageScreen, title: S.secret.title, nav: S.nav.secret },
   translate: { screen: translateScreen, title: S.translate.title, nav: S.nav.translate },
+  stats: { screen: statsScreen, title: S.stats.title, nav: S.nav.stats },
   settings: { screen: settingsScreen, title: S.settings.title, nav: S.nav.settings },
 };
 
@@ -86,6 +92,34 @@ function start(): void {
   );
   const screen = h('main', { class: 'screen', tabindex: -1 });
 
+  // On phones the six sections fold into a menu; on wider screens they sit in a row.
+  const menuLabel = h('span', {});
+  const menuBtn = h(
+    'button',
+    { class: 'nav__toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'nav-links' },
+    menuLabel,
+    h('span', { class: 'nav__chevron', 'aria-hidden': 'true' }),
+  );
+  const linkList = h('div', { class: 'nav__links', id: 'nav-links' }, ...links.values());
+  const nav = h('nav', { class: 'nav', 'aria-label': S.nav.label }, menuBtn, linkList);
+  const setMenu = (open: boolean) => {
+    nav.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
+  linkList.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Node && !nav.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+      setMenu(false);
+      menuBtn.focus();
+    }
+  });
+
   app.append(
     h(
       'header',
@@ -96,7 +130,7 @@ function start(): void {
         brandMark(),
         h('span', { class: 'brand__name' }, S.app.name),
       ),
-      h('nav', { class: 'nav', 'aria-label': S.nav.label }, ...links.values()),
+      nav,
     ),
     screen,
   );
@@ -107,9 +141,14 @@ function start(): void {
       if (route === name) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    menuLabel.textContent = ROUTES[name]?.nav ?? S.nav.menu;
+    setMenu(false);
     const title = ROUTES[name]?.title;
     document.title = title ? `${title} · ${S.app.name}` : S.app.name;
   });
 }
 
 start();
+
+// Offline support. Only in the built app: a service worker in dev would serve stale code.
+if (import.meta.env.PROD) registerSW({ immediate: true });

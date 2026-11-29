@@ -89,7 +89,7 @@ function compose(root: HTMLElement): () => void {
     status.textContent = text;
   };
   shareBtn.addEventListener('click', () => {
-    void shareOrCopy({ title: T.shareTitle, text: T.shareText, url }).then((outcome) => {
+    void shareOrCopy({ title: T.shareTitle, text: T.shareText, url }, url).then((outcome) => {
       if (outcome === 'shared') say(T.shared);
       else if (outcome === 'copied') say(T.copied);
       else if (outcome === 'failed') say(T.failed);
@@ -245,7 +245,7 @@ function receive(root: HTMLElement, answer: string): () => void {
     form.hidden = true;
     reveal.hidden = false;
     reveal.focus({ preventScroll: true });
-    if (solved) sfx.land();
+    if (solved) sfx.chime();
   }
 
   form.addEventListener('submit', (e) => {

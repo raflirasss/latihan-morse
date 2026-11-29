@@ -35,8 +35,14 @@ export async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-/** Open the share sheet; where there is none, copy the link instead. */
-export async function shareOrCopy(data: { title: string; text: string; url: string }): Promise<ShareOutcome> {
+/**
+ * Open the share sheet; where there is none, copy `fallback` instead (by
+ * default the link, or the text when there is no link).
+ */
+export async function shareOrCopy(
+  data: { title: string; text: string; url?: string },
+  fallback: string = data.url ?? data.text,
+): Promise<ShareOutcome> {
   if (canShare()) {
     try {
       await navigator.share(data);
@@ -46,7 +52,7 @@ export async function shareOrCopy(data: { title: string; text: string; url: stri
       // Anything else (not allowed, unsupported data): fall through to copying.
     }
   }
-  return (await copyText(data.url)) ? 'copied' : 'failed';
+  return (await copyText(fallback)) ? 'copied' : 'failed';
 }
 
 export function download(blob: Blob, filename: string): void {

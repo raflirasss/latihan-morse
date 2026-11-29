@@ -1,0 +1,216 @@
+/* Daily challenge and Stats: the guess board, letter buttons, legend, confetti. */
+
+.page__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  background: var(--branch-i);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 3px 0 var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.row--nowrap {
+  flex-wrap: nowrap;
+}
+
+.input--guess {
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.panel__subtitle {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Guess board: one row per try. Hit and miss differ in fill, border and mark, not just colour. */
+
+.board {
+  display: grid;
+  gap: 7px;
+}
+
+.board__row {
+  display: flex;
+  gap: 6px;
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 46px;
+  background: var(--bg);
+  border: 2.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 11px;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.slot--typed {
+  background: var(--panel);
+  border-color: var(--ink);
+}
+
+.slot--hit {
+  background: var(--success);
+  border-color: var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+}
+
+.slot--miss {
+  background: var(--panel);
+  border: 2.5px dashed var(--ink);
+  color: var(--ink-soft);
+}
+
+.slot__mark {
+  position: absolute;
+  bottom: 1px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+@media (max-width: 380px) {
+  .slot {
+    width: 37px;
+    height: 42px;
+    font-size: 19px;
+  }
+}
+
+/* Stats: legend for the heat gauges */
+
+.legend {
+  display: grid;
+  gap: 4px;
+}
+
+.legend__scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.legend__bar {
+  flex: 1;
+  height: 14px;
+  background: linear-gradient(
+    to right,
+    var(--error) 0 20%,
+    var(--branch-a) 20% 40%,
+    var(--branch-i) 40% 60%,
+    color-mix(in srgb, var(--success) 55%, var(--panel)) 60% 80%,
+    var(--success) 80% 100%
+  );
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.legend__empty {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.empty {
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 2.5px dashed var(--ink);
+  border-radius: 14px;
+}
+
+/* Letter buttons: the weakest list and the full alphabet. */
+
+.letter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+
+.letter-btn {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 52px;
+  min-height: 56px;
+  padding: 5px 4px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 var(--ink);
+  cursor: pointer;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.letter-btn:active,
+.letter-btn[aria-pressed='true'] {
+  transform: translate(2px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.letter-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.letter-btn__letter {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.letter-btn__value {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.detail {
+  min-height: 2.8em;
+  font-weight: 600;
+}
+
+/* Confetti: dots and dashes. */
+
+.confetti {
+  position: fixed;
+  z-index: 60;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: var(--c);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.confetti--dah {
+  width: 28px;
+  margin-left: -14px;
+}

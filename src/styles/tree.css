@@ -228,3 +228,47 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/* Heatmap (Stats). The node fills up like a gauge, so the level reads without colour. */
+
+.node__heat {
+  display: none;
+}
+
+.tree--heat .node__heat {
+  display: block;
+}
+
+.tree--heat .node__face {
+  fill: var(--panel);
+}
+
+.tree--heat .node__label {
+  stroke-width: 7;
+}
+
+.node[data-heat='0'] .node__heat { fill: var(--error); }
+.node[data-heat='1'] .node__heat { fill: var(--branch-a); }
+.node[data-heat='2'] .node__heat { fill: var(--branch-i); }
+.node[data-heat='3'] .node__heat { fill: color-mix(in srgb, var(--success) 55%, var(--panel)); }
+.node[data-heat='4'] .node__heat { fill: var(--success); }
+
+/* No data yet: a dashed, faded outline. */
+.tree--heat .node.is-nodata .node__outline {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 7 6;
+}
+
+.tree--heat .node.is-nodata .node__shadow {
+  fill: transparent;
+}
+
+.tree--heat .node.is-nodata .node__label {
+  fill: var(--ink-soft);
+}
+
+/* A letter picked from the list: a thick ink ring. */
+.node.is-marked .node__halo {
+  fill: var(--ink);
+  opacity: 1;
+}

@@ -6,16 +6,20 @@
 import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
-import type { Letter } from '../../core/morse';
+import { eggFor, eraseLastWord, type Egg } from '../../core/eggs';
+import { LETTERS, MORSE, type Letter } from '../../core/morse';
+import { playbackTiming } from '../../core/settings';
 import { buildTimeline } from '../../core/timeline';
-import { CLASSIC_PLAYBACK } from '../../core/timing';
+import { CLASSIC_PLAYBACK, playbackFromWpm } from '../../core/timing';
 import type { Screen } from '../../router';
 import { getSettings, onSettings, setSettings } from '../../storage/store';
 import { S } from '../../strings';
 import { icon } from '../components/icons';
+import { createLamp } from '../components/lamp';
 import { TAPE_MAX, createStrip } from '../components/strip';
 import { h } from '../dom';
 import { createKeying } from '../keying';
+import { motionOK } from '../motion';
 import { createTree } from '../tree/tree';
 import { playOnTree } from '../treePlayback';
 
@@ -43,6 +47,12 @@ export const playScreen: Screen = (root) => {
 
   let alive = true;
   let playback: Playback | null = null;
+  /** The word being keyed right now, for the easter eggs. */
+  let word = '';
+  /** An easter egg in progress. */
+  let egg: { stop(): void } | null = null;
+  const lamp = createLamp(S.eggs.sosStop, () => stopEgg(), 'alarm');
+  const announce = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
 
   const addLetter = (letter: Letter, code: string) => {
     tape = (tape + letter).slice(-TAPE_MAX);
@@ -77,8 +87,96 @@ export const playScreen: Screen = (root) => {
     showPlaying(false);
   }
 
+  function stopEgg(): void {
+    egg?.stop();
+    egg = null;
+    lamp.hide();
+  }
+
+  /** Play a short code on the tree as the card's own voice. */
+  function sayOnTree(text: string, timing: ReturnType<typeof playbackFromWpm>, flash: boolean, reply: boolean): void {
+    void unlockAudio().then(() => {
+      if (!alive) return;
+      if (flash) lamp.show();
+      // Reply tiles live only in the strip, not in the tape, so they need their own gap after them.
+      let replied = false;
+      const run = playOnTree(tree, buildTimeline(text, timing), {
+        signalStart: () => flash && lamp.set(true),
+        signalEnd: () => flash && lamp.set(false),
+        letterEnd(l) {
+          if (!reply) return;
+          strip.addLetter(l.letter, tree.rectOf(l.code), true);
+          replied = true;
+        },
+        done: stopEgg,
+      });
+      egg = {
+        stop() {
+          run.stop();
+          if (replied) strip.addSpace();
+        },
+      };
+    });
+  }
+
+  /** SK: every branch lights up, antenna outwards, then the tree goes dark. */
+  function goodnight(): void {
+    const codes = LETTERS.map((l) => MORSE[l]);
+    const start = performance.now();
+    const grow = motionOK() ? 140 : 0;
+    let frame = 0;
+    const step = (now: number) => {
+      const t = now - start;
+      if (t > grow * 4 + 700) {
+        stopEgg();
+        return;
+      }
+      const depth = grow === 0 ? 4 : Math.floor(t / grow) + 1;
+      tree.setLit(codes.filter((c) => c.length <= depth));
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    egg = {
+      stop() {
+        cancelAnimationFrame(frame);
+        tree.clear();
+      },
+    };
+  }
+
+  function hatch(found: Egg): void {
+    stopEgg();
+    switch (found) {
+      case 'hh':
+        tape = eraseLastWord(tape);
+        strip.set(tape);
+        announce.textContent = S.eggs.hhSaid;
+        return;
+      case 'sos':
+        // Slow (6 WPM) and red, to stay well under three flashes a second.
+        addSpace();
+        announce.textContent = S.eggs.sosSaid;
+        sayOnTree('SOS', playbackFromWpm(6), motionOK(), false);
+        return;
+      case 'cq':
+        addSpace();
+        announce.textContent = S.eggs.cqSaid;
+        sayOnTree('HI', playbackTiming(getSettings()), false, true);
+        return;
+      case 'sk':
+        addSpace();
+        announce.textContent = S.eggs.skSaid;
+        goodnight();
+        return;
+    }
+  }
+
   const keying = createKeying(tree, {
-    onPress: stopPlayback, // your key always wins over the demo
+    // Your key always wins over the demo and the eggs.
+    onPress() {
+      stopPlayback();
+      stopEgg();
+    },
     onDown(down) {
       card.classList.toggle('is-down', down);
       keyBtn.classList.toggle('is-down', down);
@@ -87,10 +185,16 @@ export const playScreen: Screen = (root) => {
     // Only your own letters get the landing pop. The HELP demo stays pure
     // beeps, so it sounds like the card and nothing else.
     onLetter(letter, code) {
+      word += letter;
       addLetter(letter, code);
       sfx.land();
     },
-    onSpace: addSpace,
+    onSpace() {
+      const found = eggFor(word);
+      word = '';
+      if (found) hatch(found);
+      else addSpace();
+    },
     onInvalid: wrong,
   });
   keying.addArea(card);
@@ -106,6 +210,8 @@ export const playScreen: Screen = (root) => {
     if (!alive || playback) return;
 
     keying.reset();
+    stopEgg();
+    word = '';
     addSpace();
     showPlaying(true);
     playback = playOnTree(tree, buildTimeline('HELP', CLASSIC_PLAYBACK), {
@@ -138,7 +244,9 @@ export const playScreen: Screen = (root) => {
   onClick(labelsBtn, () => setSettings({ showLabels: !getSettings().showLabels }));
   onClick(clearBtn, () => {
     stopPlayback();
+    stopEgg();
     keying.reset();
+    word = '';
     tape = '';
     strip.clear();
   });
@@ -157,12 +265,15 @@ export const playScreen: Screen = (root) => {
         h('div', { class: 'play__row' }, helpBtn, labelsBtn),
         h('p', { class: 'play__hint' }, S.play.hint),
       ),
+      announce,
     ),
   );
 
   return () => {
     alive = false;
     stopPlayback();
+    stopEgg();
+    lamp.destroy();
     keying.destroy();
     strip.destroy();
     offSettings();

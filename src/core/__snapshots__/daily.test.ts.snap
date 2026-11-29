@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`word list > is shuffled into a fixed order that keeps every word 1`] = `
+[
+  "SOLAR",
+  "PEPPER",
+  "GIANT",
+]
+`;

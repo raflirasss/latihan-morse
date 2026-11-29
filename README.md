@@ -16,7 +16,8 @@ npm install
 npm run dev        # dev server, prints the URL
 npm test           # unit tests
 npm run build      # type-check, then build to dist/
-npm run preview    # serve the build
+npm run preview    # serve the build (with the service worker: works offline)
+node scripts/make-icons.mjs   # redraw the PNG app icons in public/
 ```
 
 To try it on a phone, run `npm run dev -- --host` and open the network URL it
@@ -27,11 +28,12 @@ prints. Sound needs one tap first; browsers do not start audio before that.
 ```
 src/
   core/      alphabet and tree, timing, classifier, playback timeline, settings,
-             calibration, message codec. No DOM, no audio, fully unit-tested.
+             calibration, message codec, daily challenge, stats, easter eggs.
+             No DOM, no audio, fully unit-tested.
   audio/     context (one AudioContext), tone (the beep), scheduler (playback on
              the audio clock), sfx (interface sounds), wav (offline render + WAV encoder)
   input/     keyer: pointer + Space + Enter merged into one press/release stream
-  storage/   versioned localStorage
+  storage/   versioned localStorage (v2: settings, stats, daily challenge)
   ui/        tree/ (layout data + SVG renderer), components/, screens/ (one per route)
   styles/    plain CSS, custom properties
   strings.ts every piece of copy
@@ -43,9 +45,53 @@ on made-up timelines.
 
 ## Status
 
-Phase 1 (the key, the tree, HELP playback, settings and calibration) and
-Phase 2 (secret message links, the translator, WAV export, sharing) are built.
-The daily challenge, stats, PWA and lessons are not built yet.
+Built:
+
+- Phase 1: the key, the tree, HELP playback, settings and calibration.
+- Phase 2: secret message links, the translator, WAV export, sharing.
+- Phase 3: the daily challenge, stats on the tree, offline PWA, easter eggs.
+
+Not built yet: lessons, combo counter, challenge mode, adaptive practice.
+
+## Daily challenge
+
+One word a day from `src/core/words.ts`, picked by the local calendar date
+from a fixed shuffle of the list, so everyone gets the same word on the same
+date with no server. Daily #1 was 29 November 2026. The list has enough words
+for well over a year before it repeats. Changing the list or the shuffle seed
+changes everyone's word, so a snapshot test pins the order.
+
+The shared result uses ● for a right letter and ▬ for a wrong one, one row per
+try, so it looks like Morse and spoils nothing.
+
+## Stats
+
+Two numbers per letter, both over recent results only (last 40 hearings, last
+20 keyings), so they follow you as you improve:
+
+- Hearing: how often you named the letter right when it was played to you.
+  Fed by the daily challenge, letter by letter.
+- Keying: how fast you key it, in WPM, from your first press to your last
+  release (median, so one fumble does not count much). Fed by everything you
+  key on the Play, Translate and Daily screens.
+
+## Easter eggs
+
+Key one of these as a word on the Play screen, then pause.
+
+<details>
+<summary>Spoilers</summary>
+
+- **SOS**: the card flashes SOS back at you, full screen, in red. It is
+  slowed to 6 WPM so it stays under three flashes a second, and with reduced
+  motion it plays on the tree and in sound only, without the flashing screen.
+- **CQ** ("calling any station"): the card answers with HI.
+- **HH** (the error sign; on air it is eight dits, which the tree cannot do):
+  wipes out the word before it, and itself.
+- **SK** ("end of contact"): the tree lights up branch by branch from the
+  antenna, then goes dark. Goodnight.
+
+</details>
 
 ## Secret message links
 

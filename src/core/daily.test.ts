@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DAILY_ATTEMPTS,
+  DAILY_ORDER,
+  LAUNCH_DAY,
+  NO_STREAK,
+  cleanGuess,
+  dayNumberOf,
+  grade,
+  isFinished,
+  isSolved,
+  localDay,
+  puzzleNumber,
+  recordDay,
+  shareText,
+  streakOn,
+  wordForDay,
+} from './daily';
+import { DAILY_WORDS } from './words';
+
+describe('word list', () => {
+  it('holds only clean words of 3 to 6 letters', () => {
+    for (const word of DAILY_WORDS) expect(word).toMatch(/^[A-Z]{3,6}$/);
+  });
+
+  it('has no duplicates and enough words for a year', () => {
+    expect(new Set(DAILY_WORDS).size).toBe(DAILY_WORDS.length);
+    expect(DAILY_WORDS.length).toBeGreaterThanOrEqual(365);
+  });
+
+  it('is shuffled into a fixed order that keeps every word', () => {
+    expect([...DAILY_ORDER].sort()).toEqual([...DAILY_WORDS].sort());
+    expect(DAILY_ORDER).not.toEqual(DAILY_WORDS);
+    // Pinned so a change to the shuffle (which would change everyone's word) fails loudly.
+    expect(DAILY_ORDER.slice(0, 3)).toMatchSnapshot();
+  });
+});
+
+describe('days', () => {
+  it('counts calendar days', () => {
+    expect(dayNumberOf(1970, 1, 1)).toBe(0);
+    expect(dayNumberOf(1970, 1, 2)).toBe(1);
+    expect(dayNumberOf(2026, 12, 1) - dayNumberOf(2026, 11, 30)).toBe(1);
+    expect(dayNumberOf(2028, 3, 1) - dayNumberOf(2028, 2, 28)).toBe(2); // leap year
+  });
+
+  it('reads the local calendar date, whatever the time of day', () => {
+    const morning = new Date(2026, 11, 3, 0, 0, 1);
+    const night = new Date(2026, 11, 3, 23, 59, 59);
+    expect(localDay(morning)).toBe(dayNumberOf(2026, 12, 3));
+    expect(localDay(night)).toBe(localDay(morning));
+    expect(localDay(new Date(2026, 11, 4, 0, 0, 0))).toBe(localDay(morning) + 1);
+  });
+
+  it('numbers puzzles from launch day', () => {
+    expect(puzzleNumber(LAUNCH_DAY)).toBe(1);
+    expect(puzzleNumber(dayNumberOf(2026, 12, 25))).toBe(27);
+  });
+});
+
+describe('wordForDay', () => {
+  it('gives the same word for the same day, every time', () => {
+    const day = dayNumberOf(2027, 4, 1);
+    expect(wordForDay(day)).toBe(wordForDay(day));
+    expect(wordForDay(LAUNCH_DAY)).toBe(DAILY_ORDER[0]);
+  });
+
+  it('never repeats a word until the whole list has been used', () => {
+    const seen = new Set<string>();
+    for (let d = 0; d < DAILY_ORDER.length; d++) seen.add(wordForDay(LAUNCH_DAY + d));
+    expect(seen.size).toBe(DAILY_ORDER.length);
+    expect(wordForDay(LAUNCH_DAY + DAILY_ORDER.length)).toBe(wordForDay(LAUNCH_DAY));
+  });
+
+  it('still works for dates before launch (a clock set wrong)', () => {
+    expect(DAILY_ORDER).toContain(wordForDay(LAUNCH_DAY - 1));
+    expect(wordForDay(LAUNCH_DAY - 1)).toBe(DAILY_ORDER[DAILY_ORDER.length - 1]);
+  });
+});
+
+describe('grading', () => {
+  it('marks each position', () => {
+    expect(grade('RADAR', 'RADIO')).toEqual(['hit', 'hit', 'hit', 'miss', 'miss']);
+    expect(grade('RADIO', 'RADIO').every((m) => m === 'hit')).toBe(true);
+  });
+
+  it('treats a short guess as misses at the end', () => {
+    expect(grade('RA', 'RADIO')).toEqual(['hit', 'hit', 'miss', 'miss', 'miss']);
+  });
+
+  it('cleans guesses down to letters', () => {
+    expect(cleanGuess(' ra-dio! ')).toBe('RADIO');
+  });
+
+  it('knows when a round is over', () => {
+    expect(isFinished({ answer: 'OWL', guesses: ['OIL'] })).toBe(false);
+    expect(isFinished({ answer: 'OWL', guesses: ['OIL', 'OWL'] })).toBe(true);
+    const five = Array.from({ length: DAILY_ATTEMPTS }, () => 'OIL');
+    expect(isFinished({ answer: 'OWL', guesses: five })).toBe(true);
+    expect(isSolved({ answer: 'OWL', guesses: five })).toBe(false);
+  });
+});
+
+describe('shareText', () => {
+  it('draws hits and misses without giving the word away', () => {
+    const text = shareText(12, { answer: 'RADIO', guesses: ['RADAR', 'RATIO', 'RADIO'] });
+    expect(text).toBe(['Morse Daily #12 3/5', '●●●▬▬', '●●▬●●', '●●●●●'].join('\n'));
+    expect(text).not.toMatch(/RADIO|RADAR|RATIO/);
+  });
+
+  it('shows X for a day that was not solved', () => {
+    const guesses = ['AAAAA', 'BBBBB', 'CCCCC', 'DDDDD', 'EEEEE'];
+    const text = shareText(3, { answer: 'RADIO', guesses });
+    expect(text.split('\n')[0]).toBe('Morse Daily #3 X/5');
+    expect(text.split('\n')).toHaveLength(6);
+  });
+});
+
+describe('streaks', () => {
+  const d = LAUNCH_DAY;
+
+  it('grows on consecutive solved days', () => {
+    let s = NO_STREAK;
+    s = recordDay(s, d, true);
+    s = recordDay(s, d + 1, true);
+    s = recordDay(s, d + 2, true);
+    expect(s).toEqual({ count: 3, best: 3, lastDay: d + 2 });
+  });
+
+  it('starts over after a missed day, and remembers the best', () => {
+    let s = recordDay(recordDay(NO_STREAK, d, true), d + 1, true);
+    s = recordDay(s, d + 3, true);
+    expect(s).toEqual({ count: 1, best: 2, lastDay: d + 3 });
+  });
+
+  it('breaks on a failed day', () => {
+    let s = recordDay(recordDay(NO_STREAK, d, true), d + 1, false);
+    expect(s.count).toBe(0);
+    s = recordDay(s, d + 2, true);
+    expect(s).toEqual({ count: 1, best: 1, lastDay: d + 2 });
+  });
+
+  it('ignores a day recorded twice or out of order', () => {
+    const s = recordDay(NO_STREAK, d + 5, true);
+    expect(recordDay(s, d + 5, true)).toBe(s);
+    expect(recordDay(s, d + 4, true)).toBe(s);
+  });
+
+  it('lasts until the end of the next day', () => {
+    const s = recordDay(NO_STREAK, d, true);
+    expect(streakOn(s, d)).toBe(1);
+    expect(streakOn(s, d + 1)).toBe(1);
+    expect(streakOn(s, d + 2)).toBe(0);
+    expect(streakOn(NO_STREAK, d)).toBe(0);
+  });
+});

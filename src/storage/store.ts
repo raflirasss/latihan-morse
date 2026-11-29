@@ -4,24 +4,75 @@
  * windows), so every access is wrapped and the app simply runs on defaults.
  */
 
+import { DAILY_ATTEMPTS, NO_STREAK, cleanGuess, type Streak } from '../core/daily';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/settings';
+import { sanitizeStats, type StatsData } from '../core/stats';
 
 const KEY = 'morse-code-trainer';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
-interface SaveFile {
+export interface DailySave {
+  /** The day the guesses belong to. */
+  day: number | null;
+  guesses: string[];
+  streak: Streak;
+  /** Days finished, and days solved, ever. */
+  played: number;
+  won: number;
+}
+
+export interface SaveFile {
   version: number;
   settings: Settings;
+  stats: StatsData;
+  daily: DailySave;
+}
+
+export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0 };
+
+const int = (v: unknown, min = 0): number | null =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min ? v : null;
+
+export function sanitizeDaily(raw: unknown): DailySave {
+  if (typeof raw !== 'object' || raw === null) return { ...EMPTY_DAILY };
+  const r = raw as Record<string, unknown>;
+  const s = (typeof r.streak === 'object' && r.streak !== null ? r.streak : {}) as Record<string, unknown>;
+  const count = int(s.count) ?? 0;
+  const guesses = Array.isArray(r.guesses)
+    ? r.guesses
+        .filter((g): g is string => typeof g === 'string')
+        .map(cleanGuess)
+        .filter((g) => g.length > 0 && g.length <= 12)
+        .slice(0, DAILY_ATTEMPTS)
+    : [];
+  const played = int(r.played) ?? 0;
+  return {
+    day: int(r.day),
+    guesses,
+    streak: { count, best: Math.max(count, int(s.best) ?? 0), lastDay: int(s.lastDay) },
+    played,
+    won: Math.min(played, int(r.won) ?? 0),
+  };
 }
 
 /**
  * Bring any stored document up to the current schema. Unknown or damaged data
  * falls back to defaults field by field rather than being thrown away whole.
+ *
+ * v1: settings only. v2: adds stats and the daily challenge.
  */
 export function migrate(data: unknown): SaveFile {
   const doc = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>;
-  // Version 1 is the first schema. Later versions add their upgrade steps here.
-  return { version: SCHEMA_VERSION, settings: sanitizeSettings(doc.settings) };
+  return {
+    version: SCHEMA_VERSION,
+    settings: sanitizeSettings(doc.settings),
+    stats: sanitizeStats(doc.stats),
+    daily: sanitizeDaily(doc.daily),
+  };
+}
+
+function fresh(): SaveFile {
+  return { version: SCHEMA_VERSION, settings: { ...DEFAULT_SETTINGS }, stats: {}, daily: { ...EMPTY_DAILY } };
 }
 
 function load(): SaveFile {
@@ -31,7 +82,7 @@ function load(): SaveFile {
   } catch {
     // Blocked storage or broken JSON: start fresh.
   }
-  return { version: SCHEMA_VERSION, settings: { ...DEFAULT_SETTINGS } };
+  return fresh();
 }
 
 function save(file: SaveFile): void {
@@ -50,14 +101,20 @@ function current(): SaveFile {
   return file;
 }
 
+function write(next: SaveFile): void {
+  file = next;
+  save(next);
+}
+
+// Settings
+
 export function getSettings(): Settings {
   return current().settings;
 }
 
 export function setSettings(patch: Partial<Settings>): Settings {
   const next = sanitizeSettings({ ...current().settings, ...patch });
-  file = { ...current(), settings: next };
-  save(file);
+  write({ ...current(), settings: next });
   for (const listener of listeners) listener(next);
   return next;
 }
@@ -70,4 +127,24 @@ export function resetSettings(): Settings {
 export function onSettings(listener: (settings: Settings) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+// Stats
+
+export function getStats(): StatsData {
+  return current().stats;
+}
+
+export function updateStats(change: (stats: StatsData) => StatsData): void {
+  write({ ...current(), stats: change(current().stats) });
+}
+
+// Daily challenge
+
+export function getDaily(): DailySave {
+  return current().daily;
+}
+
+export function setDaily(daily: DailySave): void {
+  write({ ...current(), daily });
 }
