@@ -161,6 +161,13 @@ Extra 2, and so on. Extra words are fixed per day and round, never repeat the
 daily or each other, and are just for fun: only the real daily counts towards
 the streak and the played / solved record. Shared results say "extra N".
 
+**Show letters** (next to Play the word) puts the letters back on the tree for
+beginners. Using it at any point makes the round practice: a right answer
+then says it does not count yet and offers **Try again without letters**,
+which starts the word over with the letters hidden. Practice rounds never
+touch the streak, the played / solved record or the hearing stats, and the
+flag is saved, so a reload does not clear it.
+
 The shared result uses ● for a right letter and ▬ for a wrong one, one row per
 try, so it looks like Morse and spoils nothing.
 

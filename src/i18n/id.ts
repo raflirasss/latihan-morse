@@ -256,6 +256,11 @@ export const ID: Strings = {
     tomorrow: 'Kata baru muncul tengah malam.',
     nextIn: (clock) => `Kata berikutnya dalam ${clock}`,
     record: (played, won) => `Dimainkan ${played} · Berhasil ${won}`,
+    showLetters: 'Tampilkan huruf',
+    helpedNote: 'Huruf terlihat: putaran ini hanya latihan dan tidak dihitung.',
+    helpedSolved: 'Kamu berhasil dengan huruf terlihat, jadi belum dihitung. Sembunyikan hurufnya dan coba lagi.',
+    helpedFailed: 'Kesempatan habis dengan huruf terlihat. Coba lagi tanpa huruf.',
+    retry: 'Coba lagi tanpa huruf',
     reset: 'Kata baru',
     resetArmed: 'Yakin? Ketuk lagi untuk kata baru',
     resetNote:

@@ -7,6 +7,7 @@ import {
   SCHEMA_VERSION,
   migrate,
   nextRound,
+  retryRound,
   sanitizeDaily,
   sanitizeProgress,
   type DailySave,
@@ -62,6 +63,7 @@ describe('migrate', () => {
       played: 6,
       won: 5,
       round: 0,
+      helped: false,
     });
   });
 
@@ -111,6 +113,7 @@ describe('nextRound', () => {
     played: 8,
     won: 6,
     round: 0,
+    helped: false,
   };
 
   it('moves to a fresh round and leaves the streak and record alone', () => {
@@ -125,5 +128,30 @@ describe('nextRound', () => {
   it('keeps the round through storage, and repairs a bad one', () => {
     expect(sanitizeDaily(JSON.parse(JSON.stringify({ ...finished, round: 2 }))).round).toBe(2);
     expect(sanitizeDaily({ ...finished, round: -3 }).round).toBe(0);
+  });
+});
+
+describe('helped rounds', () => {
+  const helped: DailySave = {
+    day: 100,
+    guesses: ['RADIO'],
+    streak: { count: 2, best: 2, lastDay: 99 },
+    played: 3,
+    won: 2,
+    round: 0,
+    helped: true,
+  };
+
+  it('keeps the helped flag through storage, so a reload cannot clear it', () => {
+    expect(sanitizeDaily(JSON.parse(JSON.stringify(helped))).helped).toBe(true);
+    expect(sanitizeDaily({ ...helped, helped: 'yes' }).helped).toBe(false);
+  });
+
+  it('retries the same word from scratch, letters hidden, record untouched', () => {
+    expect(retryRound(helped, 100)).toEqual({ ...helped, guesses: [], helped: false });
+  });
+
+  it('a new word is never helped to start with', () => {
+    expect(nextRound(helped, 100).helped).toBe(false);
   });
 });

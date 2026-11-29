@@ -27,7 +27,7 @@ import { LIMITS, playbackTiming } from '../../core/settings';
 import { recordGuess } from '../../core/stats';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
-import { getDaily, getSettings, nextRound, onSettings, setDaily, updateStats } from '../../storage/store';
+import { getDaily, getSettings, nextRound, onSettings, retryRound, setDaily, updateStats } from '../../storage/store';
 import { S } from '../../strings';
 import { createCard } from '../components/card';
 import { confetti } from '../components/confetti';
@@ -49,13 +49,15 @@ export const dailyScreen: Screen = (root) => {
   // Guesses from an earlier day are history; today starts clean, on the real daily.
   let saved = getDaily();
   if (saved.day !== today) {
-    saved = { ...saved, day: today, guesses: [], round: 0 };
+    saved = { ...saved, day: today, guesses: [], round: 0, helped: false };
     setDaily(saved);
   }
   /** 0 is the real daily; 1, 2, ... are extra words asked for with "New word". */
   const extra = saved.round;
   const answer = wordForRound(today, extra);
   let guesses = [...saved.guesses];
+  /** The letters have been shown this round: it is practice, and does not count. */
+  let helped = saved.helped;
   const round = (): DailyRound => ({ guesses, answer });
 
   const tree = createTree({ labels: false });
@@ -97,6 +99,35 @@ export const dailyScreen: Screen = (root) => {
       });
     });
   });
+
+  // Show the letters on the tree: a crutch for beginners. Using it makes the
+  // round practice, which then has to be done again without it to count.
+  let showing = false;
+  const lettersBtn = h(
+    'button',
+    { class: 'btn btn--toggle', type: 'button', 'aria-pressed': 'false' },
+    T.showLetters,
+  );
+  const helpedNote = h('p', { class: 'field__hint daily__helped', role: 'status' }, T.helpedNote);
+  lettersBtn.addEventListener('click', () => {
+    showing = !showing;
+    lettersBtn.setAttribute('aria-pressed', String(showing));
+    tree.setLabels(showing);
+    if (showing && !helped) {
+      helped = true;
+      setDaily({ ...getDaily(), day: today, helped: true });
+    }
+    helpedNote.hidden = !helped;
+  });
+
+  const practiceText = h('p', { class: 'reveal__verdict' });
+  const retryBtn = h('button', { class: 'btn btn--go', type: 'button' }, T.retry);
+  const practice = h(
+    'div',
+    { class: 'stack reveal', hidden: true, tabindex: -1 },
+    practiceText,
+    h('div', { class: 'row' }, retryBtn),
+  );
 
   const speed = slider({
     id: 'daily-speed',
@@ -226,7 +257,25 @@ export const dailyScreen: Screen = (root) => {
     record.textContent = T.record(d.played, d.won);
   };
 
+  /** A practice (helped) round is over: nothing counts; offer a clean retry. */
+  function showPractice(celebrate: boolean): void {
+    stop();
+    keying.reset();
+    const solved = isSolved(round());
+    form.hidden = true;
+    live.hidden = true;
+    lettersBtn.disabled = true;
+    practice.hidden = false;
+    practiceText.textContent = solved ? T.helpedSolved : T.helpedFailed;
+    if (celebrate) {
+      practice.focus({ preventScroll: true });
+      if (solved) sfx.chime();
+      else sfx.oops();
+    }
+  }
+
   function showEnd(celebrate: boolean): void {
+    lettersBtn.disabled = true;
     stop();
     keying.reset();
     const solved = isSolved(round());
@@ -265,7 +314,8 @@ export const dailyScreen: Screen = (root) => {
     }
 
     guesses = [...guesses, guess];
-    updateStats((stats) => recordGuess(stats, guess, answer));
+    // With the letters showing it was read, not heard: leave the hearing stats alone.
+    if (!helped) updateStats((stats) => recordGuess(stats, guess, answer));
     const finished = isFinished(round());
     const d = getDaily();
     setDaily({
@@ -273,7 +323,7 @@ export const dailyScreen: Screen = (root) => {
       day: today,
       guesses,
       // Only the real daily counts; extra words are just for fun.
-      ...(finished && extra === 0 && {
+      ...(finished && extra === 0 && !helped && {
         streak: recordDay(d.streak, today, isSolved(round())),
         played: d.played + 1,
         won: d.won + (isSolved(round()) ? 1 : 0),
@@ -284,6 +334,10 @@ export const dailyScreen: Screen = (root) => {
     input.value = '';
     paintLive();
 
+    if (finished && helped) {
+      showPractice(true);
+      return;
+    }
     if (finished) {
       if (!isSolved(round())) sfx.oops();
       showEnd(true);
@@ -344,16 +398,22 @@ export const dailyScreen: Screen = (root) => {
         'section',
         { class: 'panel duo__side' },
         h('p', { class: 'readout' }, T.letters(answer.length)),
-        playBtn,
+        h('div', { class: 'row' }, playBtn, lettersBtn),
+        helpedNote,
         speed.el,
         board,
         form,
+        practice,
         done,
       ),
     ),
   );
 
-  if (isFinished(round())) showEnd(false);
+  if (isFinished(round())) {
+    if (helped) showPractice(false);
+    else showEnd(false);
+  }
+  helpedNote.hidden = !helped;
 
   /** What the router calls on leaving. Replaced when the screen redraws itself after a reset. */
   let cleanup = () => {
@@ -364,6 +424,13 @@ export const dailyScreen: Screen = (root) => {
     offSettings();
     reset.destroy();
   };
+  retryBtn.addEventListener('click', () => {
+    setDaily(retryRound(getDaily(), today));
+    cleanup();
+    root.replaceChildren();
+    cleanup = dailyScreen(root, []);
+  });
+
   const reset = confirmButton(T.reset, T.resetArmed, () => {
     setDaily(nextRound(getDaily(), today));
     cleanup();

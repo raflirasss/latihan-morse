@@ -25,6 +25,11 @@ export interface DailySave {
    * "new word" adds one. Only round 0 counts towards the streak and record.
    */
   round: number;
+  /**
+   * The letters were shown on the tree during this round: it is practice, and
+   * finishing it counts for nothing until it is tried again without them.
+   */
+  helped: boolean;
 }
 
 export interface ProgressSave {
@@ -71,7 +76,7 @@ export function sanitizeProgress(raw: unknown): ProgressSave {
   };
 }
 
-export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0, round: 0 };
+export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0, round: 0, helped: false };
 
 const int = (v: unknown, min = 0): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v >= min ? v : null;
@@ -100,6 +105,7 @@ export function sanitizeDaily(raw: unknown): DailySave {
     played,
     won: Math.min(played, int(r.won) ?? 0),
     round: int(r.round) ?? 0,
+    helped: r.helped === true,
   };
 }
 
@@ -110,7 +116,12 @@ export function sanitizeDaily(raw: unknown): DailySave {
  */
 export function nextRound(daily: DailySave, day: number): DailySave {
   const round = daily.day === day ? daily.round + 1 : 1;
-  return { ...daily, day, guesses: [], round };
+  return { ...daily, day, guesses: [], round, helped: false };
+}
+
+/** Start the same word over, letters hidden: after a practice (helped) round. */
+export function retryRound(daily: DailySave, day: number): DailySave {
+  return { ...daily, day, guesses: [], helped: false };
 }
 
 /**
