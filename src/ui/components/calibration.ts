@@ -6,6 +6,7 @@
 import { keyDown, keyUp } from '../../audio/tone';
 import { CALIBRATION_SAMPLES, calibrateThreshold } from '../../core/calibration';
 import { LIMITS } from '../../core/settings';
+import { getSettings } from '../../storage/store';
 import { createKeyer, type Keyer } from '../../input/keyer';
 import { S } from '../../strings';
 import { h } from '../dom';
@@ -86,6 +87,7 @@ export function createCalibration(onThreshold: (ms: number) => void): Calibratio
     start.hidden = true;
 
     keyer = createKeyer({
+      allows: (source) => getSettings().keyWith === source,
       onPress(t) {
         downAt = t;
         pad.classList.add('is-down');

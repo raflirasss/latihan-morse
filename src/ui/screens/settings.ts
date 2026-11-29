@@ -11,7 +11,7 @@ import { getSettings, onSettings, resetSettings, setSettings } from '../../stora
 import { S } from '../../strings';
 import { createCalibration } from '../components/calibration';
 import { confirmButton } from '../components/confirmButton';
-import { slider, toggle } from '../components/controls';
+import { choice, slider, toggle } from '../components/controls';
 import { h } from '../dom';
 import { onSystemMotion, systemReducesMotion } from '../motion';
 
@@ -105,6 +105,24 @@ export const settingsScreen: Screen = (root) => {
     readout.textContent = text;
   });
 
+  // What keys Morse on a computer.
+  const keyWithHint = h('p', { class: 'field__hint' });
+  const keyWith = choice({
+    id: 'set-keyWith',
+    label: T.hand.keyWith,
+    options: [
+      { value: 'mouse', label: T.hand.keyWithMouse },
+      { value: 'keyboard', label: T.hand.keyWithKeyboard },
+    ],
+    value: initial.keyWith,
+    onChange: (value) => setSettings({ keyWith: value }),
+  });
+  keyWith.el.append(keyWithHint, h('p', { class: 'field__hint' }, T.hand.keyWithTouch));
+  syncs.push((s) => {
+    keyWith.set(s.keyWith);
+    keyWithHint.textContent = s.keyWith === 'mouse' ? T.hand.keyWithMouseHint : T.hand.keyWithKeyboardHint;
+  });
+
   const calibration = createCalibration((ms) => setSettings({ dotDashThreshold: ms }));
   const preview = () => void beep();
 
@@ -121,6 +139,7 @@ export const settingsScreen: Screen = (root) => {
       h('header', { class: 'settings__head' }, h('h1', {}, T.title), h('p', {}, T.lead)),
       panel(
         T.hand.title,
+        keyWith.el,
         range('dotDashThreshold', T.hand.threshold, T.ms, T.hand.thresholdHint).el,
         calibration.el,
         range('letterCommit', T.hand.letterCommit, T.ms, T.hand.letterCommitHint).el,

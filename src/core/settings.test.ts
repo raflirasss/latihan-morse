@@ -58,4 +58,11 @@ describe('sanitizeSettings', () => {
     const once = sanitizeSettings({ letterCommit: 1950, wordCommit: 700, wpm: 7, overallWpm: 30 });
     expect(sanitizeSettings(once)).toEqual(once);
   });
+
+  it('keys with the mouse unless keyboard is chosen', () => {
+    expect(DEFAULT_SETTINGS.keyWith).toBe('mouse');
+    expect(sanitizeSettings({ keyWith: 'keyboard' }).keyWith).toBe('keyboard');
+    expect(sanitizeSettings({ keyWith: 'feet' }).keyWith).toBe('mouse');
+    expect(sanitizeSettings({ keyWith: 1 }).keyWith).toBe('mouse');
+  });
 });

@@ -14,6 +14,11 @@ export interface KeyerHandlers {
   onCancel(t: number): void;
   /** "Send it now": a right-click or a two-finger tap on a key area, or the right arrow key. */
   onCommit?(t: number): void;
+  /**
+   * May this source key right now? Asked on every press, so a settings change
+   * applies at once. Touch is never asked: it always keys. Default: yes.
+   */
+  allows?(source: 'keyboard' | 'mouse'): boolean;
 }
 
 export interface Keyer {
@@ -55,6 +60,7 @@ function stamp(e: Event): number {
 }
 
 export function createKeyer(handlers: KeyerHandlers): Keyer {
+  const allowed = (source: 'keyboard' | 'mouse') => handlers.allows?.(source) ?? true;
   const sources = new Set<string>();
   const cleanups: Array<() => void> = [];
   /** Touches currently down on a key area, with when they landed. */
@@ -96,6 +102,8 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
   // Keyboard
   cleanups.push(
     listen(window, 'keydown', (e) => {
+      // Not keying with the keyboard: Space, Enter and the arrows keep their usual jobs.
+      if (!allowed('keyboard')) return;
       if (handlers.onCommit && COMMIT_KEYS.has(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         // Arrow keys move the caret in text fields and sliders; leave those alone.
         const el = e.target instanceof Element ? e.target : null;
@@ -141,6 +149,8 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
 
     const offs = [
       listen(el, 'pointerdown', (e) => {
+        // Not keying with the mouse: clicks on the card do nothing special.
+        if (e.pointerType === 'mouse' && !allowed('mouse')) return;
         if (e.pointerType === 'mouse' && e.button === 2) {
           // Right-click: send what is keyed so far, now.
           e.preventDefault();
@@ -185,7 +195,11 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
         up(id(e), stamp(e));
       }),
       // A long press is a dah, and a right-click is "send": never the context menu.
-      listen(el, 'contextmenu', (e) => e.preventDefault()),
+      listen(el, 'contextmenu', (e) => {
+        const mouse = !(e instanceof PointerEvent) || e.pointerType === 'mouse' || e.pointerType === '';
+        if (mouse && !allowed('mouse')) return;
+        e.preventDefault();
+      }),
     ];
     const off = () => {
       for (const fn of offs) fn();

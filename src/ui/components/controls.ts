@@ -80,6 +80,56 @@ export function slider(o: SliderOptions): SliderControl {
   };
 }
 
+export interface ChoiceControl<T extends string> {
+  el: HTMLElement;
+  set(value: T): void;
+}
+
+export interface ChoiceOptions<T extends string> {
+  id: string;
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  value: T;
+  onChange(value: T): void;
+}
+
+/** One of a few: chunky buttons side by side, the chosen one pushed in. A radio group underneath. */
+export function choice<T extends string>(o: ChoiceOptions<T>): ChoiceControl<T> {
+  const labelId = `${o.id}-label`;
+  const buttons = o.options.map((opt) => {
+    const b = h('button', { class: 'tabs__tab', type: 'button', role: 'radio', 'data-value': opt.value }, opt.label);
+    b.addEventListener('click', () => o.onChange(opt.value));
+    return b;
+  });
+  const group = h('div', { class: 'tabs', role: 'radiogroup', 'aria-labelledby': labelId }, ...buttons);
+
+  // Arrow keys move the choice, like native radio buttons.
+  group.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = buttons.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+    const next = o.options[(i + (e.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length]!;
+    o.onChange(next.value);
+    buttons.find((b) => b.dataset.value === next.value)?.focus();
+  });
+
+  const set = (value: T) => {
+    for (const b of buttons) {
+      const on = b.dataset.value === value;
+      b.setAttribute('aria-checked', String(on));
+      b.setAttribute('aria-selected', String(on)); // reuses the tab look
+      b.tabIndex = on ? 0 : -1;
+    }
+  };
+  set(o.value);
+
+  return {
+    el: h('div', { class: 'field' }, h('span', { class: 'field__label', id: labelId }, o.label), group),
+    set,
+  };
+}
+
 export interface SwitchControl {
   el: HTMLElement;
   set(on: boolean): void;

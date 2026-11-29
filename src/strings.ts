@@ -29,13 +29,17 @@ export const S = {
     stripEmpty: 'Tap for a dit. Hold for a dah.',
     clear: 'Clear the strip',
     key: 'KEY',
-    keyHint: 'tap = dit · hold = dah · right-click = send',
+    keyHintMouse: 'tap = dit · hold = dah · right-click = send',
+    keyHintKeyboard: 'Space = key · → = send',
     help: 'HELP',
     stop: 'Stop',
     helpLabel: 'Play HELP, the way the card keys it',
     stopLabel: 'Stop playing HELP',
     labels: 'Letters',
-    hint: 'The whole card is a key. So are Space and Enter. In a hurry? Right-click, → or a two-finger tap sends the letter at once; again for a space.',
+    hintMouse:
+      'The whole card is a key. Right-click (two fingers on a phone) sends the letter at once; again for a space. Rather use the keyboard? Switch in Settings.',
+    hintKeyboard:
+      'Space or Enter is the key. → sends the letter at once; again for a space. The mouse is free for clicking around.',
   },
   eggs: {
     sosStop: 'SOS received. Tap anywhere to stop.',
@@ -269,6 +273,12 @@ export const S = {
     percent: (n: number) => `${n}%`,
     hand: {
       title: 'Your hand',
+      keyWith: 'Key with',
+      keyWithMouse: 'Mouse / touch',
+      keyWithKeyboard: 'Keyboard',
+      keyWithMouseHint: 'Click the card or the KEY button. Right-click sends the letter at once. Space and Enter work as usual.',
+      keyWithKeyboardHint: 'Space or Enter is the key, → sends the letter at once. Clicks no longer key, so the mouse is free.',
+      keyWithTouch: 'Touch screens always key, whichever you pick.',
       threshold: 'Dit or dah',
       thresholdHint: 'Presses shorter than this are dits. Anything longer is a dah.',
       letterCommit: 'Letter pause',

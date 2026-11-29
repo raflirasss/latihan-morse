@@ -35,7 +35,7 @@ export const playScreen: Screen = (root) => {
     'button',
     { class: 'btn btn--key', type: 'button' },
     h('span', { class: 'btn__big' }, S.play.key),
-    h('span', { class: 'btn__small' }, S.play.keyHint),
+    h('span', { class: 'btn__small' }),
   );
   const helpBtn = h('button', { class: 'btn', type: 'button' });
   const labelsBtn = h('button', { class: 'btn btn--toggle', type: 'button' }, S.play.labels);
@@ -235,12 +235,23 @@ export const playScreen: Screen = (root) => {
     });
   }
 
+  const hint = h('p', { class: 'play__hint' });
+  /** The hints follow what keys: the mouse or the keyboard. */
+  const showKeyWith = (mode: 'mouse' | 'keyboard') => {
+    hint.textContent = mode === 'mouse' ? S.play.hintMouse : S.play.hintKeyboard;
+    keyBtn.querySelector('.btn__small')!.textContent = mode === 'mouse' ? S.play.keyHintMouse : S.play.keyHintKeyboard;
+  };
+  showKeyWith(getSettings().keyWith);
+
   const showLabels = (show: boolean) => {
     tree.setLabels(show);
     labelsBtn.setAttribute('aria-pressed', String(show));
   };
   showLabels(getSettings().showLabels);
-  const offSettings = onSettings((s) => showLabels(s.showLabels));
+  const offSettings = onSettings((s) => {
+    showLabels(s.showLabels);
+    showKeyWith(s.keyWith);
+  });
 
   /**
    * A button clicked with the mouse or a finger gives its focus back, so that
@@ -275,7 +286,7 @@ export const playScreen: Screen = (root) => {
         { class: 'play__side' },
         keyBtn,
         h('div', { class: 'play__row' }, helpBtn, labelsBtn),
-        h('p', { class: 'play__hint' }, S.play.hint),
+        hint,
       ),
       announce,
     ),

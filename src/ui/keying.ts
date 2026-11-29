@@ -148,6 +148,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   }
 
   const keyer = createKeyer({
+    allows: (source) => getSettings().keyWith === source,
     onPress(t) {
       on.onPress?.();
       on.onDown?.(true);

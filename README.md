@@ -46,16 +46,21 @@ on made-up timelines.
 
 ## Keying
 
-- Press and release the card, the KEY button, Space or Enter: short is a dit,
-  long is a dah.
-- Stay off the key and the letter commits by itself after the letter pause
-  (600 ms by default), then a space after the word pause.
-- Too slow? **Right-click** (or press **→**) sends the letter at once. Press
-  it again with nothing pending and the word ends at once.
-- On a phone, **tap with two fingers** for the same thing. The fingers must
-  land within 120 ms of each other; a second finger touching down while the
-  first is already holding a dah is ignored, so it never breaks a dah. This works
-  everywhere you key: Play, Translate, Daily, Learn and Challenge.
+Settings → Your hand → **Key with** picks what keys Morse on a computer:
+
+- **Mouse / touch** (the default): click the card or the KEY button; short is
+  a dit, long is a dah. **Right-click** sends the letter at once, and again
+  with nothing pending ends the word. Space and Enter keep their usual jobs.
+- **Keyboard**: Space or Enter is the key and **→** sends at once. Clicks no
+  longer key, so the mouse is free for clicking around.
+
+Touch screens always key, whichever is picked, so a phone can never be left
+without a key. On a phone, **tap with two fingers** to send at once: the
+fingers must land within 120 ms of each other, and a second finger touching
+down while the first already holds a dah is ignored.
+
+Without any of these, the letter commits by itself after the letter pause
+(600 ms by default), and a space follows after the word pause.
 
 ## Status
 

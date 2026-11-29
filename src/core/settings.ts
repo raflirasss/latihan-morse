@@ -5,6 +5,14 @@
 
 import { DEFAULT_TIMING, playbackFromWpm, type PlaybackTiming } from './timing';
 
+/**
+ * What keys Morse on a computer. Touch always works on top of either, so a
+ * phone can never end up with no way to key.
+ * - mouse: clicks on the card and the KEY button; right-click sends.
+ * - keyboard: Space and Enter key, the right arrow sends; clicks do not key.
+ */
+export type KeyWith = 'mouse' | 'keyboard';
+
 export interface Settings {
   toneHz: number;
   /** 0-100. */
@@ -22,6 +30,7 @@ export interface Settings {
   showLabels: boolean;
   reduceMotion: boolean;
   uiSounds: boolean;
+  keyWith: KeyWith;
 }
 
 export const LIMITS = {
@@ -53,6 +62,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   showLabels: true,
   reduceMotion: false,
   uiSounds: true,
+  keyWith: 'mouse',
 };
 
 function num(value: unknown, key: NumericSetting): number {
@@ -85,6 +95,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     showLabels: bool(r.showLabels, d.showLabels),
     reduceMotion: bool(r.reduceMotion, d.reduceMotion),
     uiSounds: bool(r.uiSounds, d.uiSounds),
+    keyWith: r.keyWith === 'keyboard' || r.keyWith === 'mouse' ? r.keyWith : d.keyWith,
   };
 }
 
