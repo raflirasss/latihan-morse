@@ -107,6 +107,8 @@ export function showWelcome(app: HTMLElement): void {
     const to = destination();
     if (location.hash !== to) location.hash = to;
     document.querySelector<HTMLElement>('.screen')?.focus({ preventScroll: true });
+    // Screens waiting for the gate to close (the first-visit guide on Play).
+    window.dispatchEvent(new Event('welcome-done'));
   };
   start.addEventListener('click', enter);
   overlay.addEventListener('keydown', (e) => {

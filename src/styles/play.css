@@ -52,51 +52,6 @@
   }
 }
 
-/* First-visit card: where to begin. */
-
-.intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  width: 100%;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--branch-i) 30%, var(--panel));
-  border: var(--line) solid var(--ink);
-  border-radius: 18px;
-  box-shadow: var(--drop);
-}
-
-.intro__text {
-  flex: 1 1 260px;
-  display: grid;
-  gap: 2px;
-}
-
-.intro__title {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.intro p {
-  font-size: 15px;
-}
-
-@media (min-width: 940px) {
-  .play .intro {
-    grid-area: intro;
-  }
-
-  /* The card sits above everything, across both columns, only while it exists. */
-  .play:has(.intro) {
-    grid-template-areas:
-      'intro intro'
-      'top top'
-      'card side';
-  }
-}
-
 /* The big key */
 
 .btn--key {
@@ -120,6 +75,12 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1.1;
+}
+
+/* The "?" button that opens How to play. */
+.btn--help {
+  font-size: 24px;
+  font-weight: 700;
 }
 
 /* Paddle mode: the key is two paddles, split down the middle. */

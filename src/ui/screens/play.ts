@@ -18,6 +18,7 @@ import { icon } from '../components/icons';
 import { createLamp } from '../components/lamp';
 import { TAPE_MAX, createStrip } from '../components/strip';
 import { createSymbols } from '../components/symbols';
+import { showGuide } from '../components/guide';
 import { h } from '../dom';
 import { createKeying } from '../keying';
 import { isTouchFirst, onDeviceChange } from '../device';
@@ -294,24 +295,32 @@ export const playScreen: Screen = (root) => {
     strip.clear();
   });
 
-  // First visit: point at Learn, once. Dismissing or following it hides it for good.
-  const progress = getProgress();
-  let intro: HTMLElement | null = null;
-  if (!progress.introDone && progress.completed === 0) {
-    const close = () => {
-      updateProgress((p) => ({ ...p, introDone: true }));
-      intro?.remove();
-    };
-    const go = h('a', { class: 'btn btn--go', href: '#/learn/1' }, S.intro.go);
-    go.addEventListener('click', close);
-    const later = h('button', { class: 'btn btn--quiet', type: 'button' }, S.intro.close);
-    later.addEventListener('click', close);
-    intro = h(
-      'aside',
-      { class: 'intro', 'aria-label': S.intro.title, 'data-no-key': '' },
-      h('div', { class: 'intro__text' }, h('h2', { class: 'intro__title' }, S.intro.title), h('p', {}, S.intro.text)),
-      h('div', { class: 'row' }, go, later),
-    );
+  // "How to play": the ? button opens it any time; on a first visit it opens by
+  // itself, once the welcome card (if it is up) has been closed.
+  const openGuide = () =>
+    showGuide({
+      onClose(choice) {
+        updateProgress((p) => ({ ...p, introDone: true }));
+        if (choice === 'learn') location.hash = '#/learn/1';
+      },
+    });
+  const guideBtn = h(
+    'button',
+    { class: 'btn btn--icon btn--help', type: 'button', 'aria-label': S.guide.open, title: S.guide.open },
+    '?',
+  );
+  onClick(guideBtn, openGuide);
+  const firstVisit = !getProgress().introDone;
+  const onWelcomeDone = () => {
+    if (alive) openGuide();
+  };
+  if (firstVisit) {
+    // The welcome card is put up right after the first screen mounts, so look
+    // for it once this task is done.
+    queueMicrotask(() => {
+      if (document.querySelector('.welcome')) window.addEventListener('welcome-done', onWelcomeDone, { once: true });
+      else onWelcomeDone();
+    });
   }
 
   root.append(
@@ -319,14 +328,13 @@ export const playScreen: Screen = (root) => {
       'section',
       { class: 'play' },
       h('h1', { class: 'visually-hidden' }, S.play.title),
-      intro,
       h('div', { class: 'play__top' }, strip.el, clearBtn),
       card,
       h(
         'div',
         { class: 'play__side' },
         keyBtn,
-        h('div', { class: 'play__row' }, helpBtn, labelsBtn),
+        h('div', { class: 'play__row' }, helpBtn, labelsBtn, guideBtn),
         hint,
         symbols.el,
       ),
@@ -343,5 +351,6 @@ export const playScreen: Screen = (root) => {
     strip.destroy();
     offSettings();
     offDevice();
+    window.removeEventListener('welcome-done', onWelcomeDone);
   };
 };

@@ -208,6 +208,12 @@ goes to Play, or to the page the link pointed at (a secret message, the
 daily), and doubles as the gesture that wakes the audio, so the first press on
 the key already sounds. It shows once per visit (per tab), not on reloads.
 
+On a first visit, **How to play** follows: five short cards (dit and dah, your
+key, following the tree, how a letter gets typed, where to start), worded for
+the device in hand (tap, click, Space, or the paddle's two sides) and ending
+with a choice between Learn and just playing. The **?** button on Play opens
+it again any time.
+
 ## Languages
 
 English and Bahasa Indonesia. Settings > Language picks one, or Automatic,
