@@ -32,7 +32,7 @@ export interface ClassifierState {
 }
 
 export type ClassifierEvent =
-  /** Key went down. `preview` is the dit child, lit optimistically. */
+  /** Key went down. `preview` is the dit child: where a release right now would land. */
   | { type: 'down'; preview: string }
   /** Still held at the threshold: the press is a dah. Swap the highlight. */
   | { type: 'swap'; from: string; preview: string }

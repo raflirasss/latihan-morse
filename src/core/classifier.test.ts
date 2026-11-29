@@ -56,7 +56,7 @@ const letters = (events: ClassifierEvent[]) =>
   events.flatMap((e) => (e.type === 'letter' ? [e.letter] : e.type === 'space' ? [' '] : [])).join('');
 
 describe('dit or dah', () => {
-  it('lights the dit child the moment the key goes down', () => {
+  it('reports the dit child as where an early release would land', () => {
     const { events } = run([['press', 0]]);
     expect(events).toEqual([{ type: 'down', preview: '.' }]);
   });

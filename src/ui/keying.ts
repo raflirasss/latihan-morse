@@ -71,7 +71,12 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
         // A preview one signal deep means this press starts a new letter.
         if (e.preview.length === 1) letterStart = t;
         linger = null;
-        preview = e.preview;
+        // Nothing new lights yet. Lighting the dit branch here and then jumping
+        // to the dah branch at the threshold made every dah flicker through a
+        // dit first. The press is felt through the beep, the card going down
+        // and the antenna; the branch lights once it is known: the dah branch
+        // the moment the hold crosses the threshold, the dit branch on release.
+        preview = null;
         keyDown();
         tree.setLive(true);
         buzz(8);
