@@ -15,41 +15,49 @@
   min-width: 0;
 }
 
-/* As wide as the screen allows, as long as strip, card and key still fit without scrolling. */
+/*
+ * As wide as the screen allows, as long as the strip, the card and the two
+ * rows of buttons under it still fit the screen's height.
+ */
 .play .card {
-  width: min(100%, max(250px, calc((100dvh - 262px) * 0.94)));
+  width: min(100%, max(250px, calc((100dvh - 330px) * 0.94)));
 }
 
-/* Phones: the card is the key, so everything else shares one row and the card gets the height. */
+/*
+ * Phones: the KEY gets a full row of its own (it is the main button), and the
+ * smaller buttons share the row under it, in equal parts. Squeezing all four
+ * into one row crushed the KEY into a blob.
+ */
 .play__side {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   width: 100%;
   max-width: 560px;
 }
 
 .play__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 10px;
 }
 
 .play__row .btn {
-  min-height: 60px;
-  padding-inline: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+
+.play__row .btn--help {
+  width: 52px;
 }
 
 .play__hint {
   grid-column: 1 / -1;
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: 14.5px;
   text-align: center;
-}
-
-@media (max-height: 760px) {
-  .play__hint {
-    display: none;
-  }
 }
 
 /* The big key */
@@ -57,6 +65,7 @@
 .btn--key {
   flex-direction: column;
   gap: 0;
+  width: 100%;
   min-height: 60px;
   background: var(--branch-i);
   border-radius: 22px;
@@ -133,11 +142,13 @@
   flex: none;
 }
 
+/* The empty-strip hint may wrap to two lines on a narrow phone (and in longer languages). */
 .strip__empty {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--ink-soft);
-  font-size: 16px;
-  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.2;
 }
 
 .tile {
@@ -297,9 +308,14 @@
     padding-top: 8px;
   }
 
+  /* Beside the card: HELP across the top, then Letters and ? side by side. */
   .play__row {
-    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
+  }
+
+  .play__row .btn:first-child {
+    grid-column: 1 / -1;
   }
 
   .play__row .btn {

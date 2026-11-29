@@ -123,6 +123,7 @@ export function showGuide(options: GuideOptions = {}): void {
   }
 
   function close(choice: 'learn' | 'play'): void {
+    window.removeEventListener('hashchange', onLeave);
     overlay.remove();
     if (app) app.inert = false;
     options.onClose?.(choice);
@@ -144,6 +145,15 @@ export function showGuide(options: GuideOptions = {}): void {
     if (e.key === 'ArrowRight' && at < steps.length - 1) next.click();
     if (e.key === 'ArrowLeft' && at > 0) back.click();
   });
+
+  // Leaving the page (the phone's back button, say) closes the guide too;
+  // it must never stay stuck over another screen.
+  const onLeave = () => {
+    window.removeEventListener('hashchange', onLeave);
+    overlay.remove();
+    if (app) app.inert = false;
+  };
+  window.addEventListener('hashchange', onLeave);
 
   paint();
 }
