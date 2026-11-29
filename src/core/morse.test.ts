@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHARS,
+  CODES,
+  DIGITS,
+  PUNCTUATION,
+  charAt,
+  cleanText,
+  nextCode,
+  onCard,
   LETTERS,
   MORSE,
   ROOT,
@@ -121,10 +129,12 @@ describe('encode / decode', () => {
     expect(encodeText('hi mom')).toBe('.... .. / -- --- --');
   });
 
-  it('drops anything that is not a letter', () => {
+  it('keeps digits and punctuation, drops the rest', () => {
     expect(sanitizeText('  Hi,  mom! 73 ')).toBe('HI MOM');
-    expect(encodeText('S.O.S')).toBe('... / --- / ...');
-    expect(encodeText('123 !?')).toBe('');
+    expect(cleanText('  Hi,  mom! 73 ')).toBe('HI, MOM 73');
+    expect(encodeText('S.O.S')).toBe('... .-.-.- --- .-.-.- ...');
+    expect(encodeText('73 !?')).toBe('--... ...-- / ..--..');
+    expect(encodeText('~ ^ !')).toBe('');
   });
 
   it('decodes letters, words and unknown codes', () => {
@@ -143,6 +153,41 @@ describe('encode / decode', () => {
   it('round-trips every letter and whole sentences', () => {
     for (const letter of LETTERS) expect(decodeMorse(encodeText(letter))).toBe(letter);
     const text = 'THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG';
+    expect(decodeMorse(encodeText(text))).toBe(text);
+  });
+});
+
+/** ITU-R M.1677-1, figures and the punctuation in everyday use. */
+const ITU_MORE: Record<string, string> = {
+  '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
+  '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----',
+  '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.', '/': '-..-.',
+  '(': '-.--.', ')': '-.--.-', ':': '---...', '=': '-...-', '+': '.-.-.',
+  '-': '-....-', '"': '.-..-.', '@': '.--.-.',
+};
+
+describe('digits and punctuation', () => {
+  it('match the ITU standard', () => {
+    for (const ch of [...DIGITS, ...PUNCTUATION]) expect(CODES[ch]).toBe(ITU_MORE[ch]);
+    expect(CHARS).toHaveLength(26 + 10 + 13);
+  });
+
+  it('every code is unique', () => {
+    expect(new Set(CHARS.map((c) => CODES[c])).size).toBe(CHARS.length);
+  });
+
+  it('keying can go past the card, but only towards a real character', () => {
+    expect(nextCode('....', '.')).toBe('.....'); // 5
+    expect(nextCode('..-', '-')).toBe('..--'); // on the way to 2 and ?
+    expect(onCard('..--')).toBe(false);
+    expect(charAt('..--')).toBeNull();
+    expect(nextCode('-----', '.')).toBeNull(); // nothing starts 0 + dit
+    expect(nextCode('.-.-.-', '.')).toBeNull(); // nothing is 7 signals long
+  });
+
+  it('decodes and round-trips everything', () => {
+    expect(decodeMorse('--... ...-- / -.. .')).toBe('73 DE');
+    const text = 'CQ DE YB1ABC, K? (TEST) A=B+C "OK" 1/2 NAME@HOME.';
     expect(decodeMorse(encodeText(text))).toBe(text);
   });
 });

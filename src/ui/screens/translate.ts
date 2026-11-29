@@ -7,7 +7,7 @@
 import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { renderWav } from '../../audio/wav';
-import { decodeMorse, encodeText, sanitizeText } from '../../core/morse';
+import { cleanText as cleanAll, decodeMorse, encodeText } from '../../core/morse';
 import { playbackTiming } from '../../core/settings';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
@@ -82,7 +82,8 @@ export const translateScreen: Screen = (root) => {
     },
   });
 
-  const cleanText = () => sanitizeText(textIn.value);
+  // Letters, digits and punctuation all play.
+  const cleanText = () => cleanAll(textIn.value);
   const say = (text: string) => {
     status.textContent = text;
   };
@@ -148,7 +149,8 @@ export const translateScreen: Screen = (root) => {
     wavBtn.textContent = T.wavBusy;
     renderWav(buildTimeline(text, playbackTiming(s)), s.toneHz)
       .then((blob) => {
-        const name = text.toLowerCase().replace(/ /g, '-').slice(0, 40);
+        // Safe on every file system: letters and digits, dashes between.
+        const name = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'message';
         download(blob, `morse-${name}.wav`);
       })
       .catch(() => {

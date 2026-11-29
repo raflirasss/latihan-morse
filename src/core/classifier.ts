@@ -10,7 +10,7 @@
  * first settle everything that was due before them.
  */
 
-import { ROOT, childOf, letterAt, type Letter, type Signal } from './morse';
+import { ROOT, charAt, nextCode, type Char, type Signal } from './morse';
 
 export interface ClassifierConfig {
   dotDashThreshold: number;
@@ -32,17 +32,22 @@ export interface ClassifierState {
 }
 
 export type ClassifierEvent =
-  /** Key went down. `preview` is the dit child: where a release right now would land. */
-  | { type: 'down'; preview: string }
+  /**
+   * Key went down. `preview` is the dit child: where a release right now
+   * would land (null if only a dah can follow). `fresh`: this press starts a
+   * new character.
+   */
+  | { type: 'down'; preview: string | null; fresh: boolean }
   /** Still held at the threshold: the press is a dah. Swap the highlight. */
-  | { type: 'swap'; from: string; preview: string }
+  | { type: 'swap'; from: string | null; preview: string }
   /** Key came up and the signal is locked in. `code` is the node reached. */
   | { type: 'signal'; signal: Signal; code: string }
   /** The press was cancelled (focus lost, pointer cancelled). Nothing is keyed. */
   | { type: 'abort'; preview: string }
   /** The tree has no such branch. `at` is where the user was standing. */
   | { type: 'invalid'; at: string }
-  | { type: 'letter'; letter: Letter; code: string }
+  /** A character is done: a letter, a digit or a punctuation mark. */
+  | { type: 'letter'; letter: Char; code: string }
   | { type: 'space' };
 
 export interface Step {
@@ -75,13 +80,13 @@ function settle(
 ): ClassifierState {
   if (s.pressedAt !== null) {
     if (!s.dead && !s.crossed && t - s.pressedAt >= cfg.dotDashThreshold) {
-      const dit = childOf(s.code, '.');
-      const dah = childOf(s.code, '-');
-      if (dit !== null && dah !== null) {
+      const dit = nextCode(s.code, '.');
+      const dah = nextCode(s.code, '-');
+      if (dah !== null) {
         events.push({ type: 'swap', from: dit, preview: dah });
         return { ...s, crossed: true };
       }
-      // Held into a dah where the tree only has a dit (U and R).
+      // Held into a dah where only a dit can follow.
       events.push({ type: 'invalid', at: s.code });
       return { ...s, code: ROOT, crossed: true, dead: true };
     }
@@ -93,15 +98,25 @@ function settle(
   let next = s;
 
   if (next.code !== ROOT && silence >= cfg.letterCommit) {
-    const letter = letterAt(next.code);
-    if (letter !== null) events.push({ type: 'letter', letter, code: next.code });
-    next = { ...next, code: ROOT, wordOpen: letter !== null || next.wordOpen };
+    next = finishChar(next, events);
   }
   if (next.wordOpen && next.code === ROOT && silence >= cfg.wordCommit) {
     events.push({ type: 'space' });
     next = { ...next, wordOpen: false, lastReleaseAt: null };
   }
   return next;
+}
+
+/**
+ * Close the character being keyed. Keying can stop part-way along a path that
+ * only leads to longer codes (..-- is on the way to 2 and ?, but is nothing on
+ * its own); that is reported as invalid.
+ */
+function finishChar(s: ClassifierState, events: ClassifierEvent[]): ClassifierState {
+  const letter = charAt(s.code);
+  if (letter !== null) events.push({ type: 'letter', letter, code: s.code });
+  else events.push({ type: 'invalid', at: s.code });
+  return { ...s, code: ROOT, wordOpen: letter !== null || s.wordOpen };
 }
 
 export function tick(s: ClassifierState, t: number, cfg: ClassifierConfig): Step {
@@ -114,17 +129,17 @@ export function press(s: ClassifierState, t: number, cfg: ClassifierConfig): Ste
   const events: ClassifierEvent[] = [];
   const settled = settle(s, t, cfg, events);
 
-  const dit = childOf(settled.code, '.');
-  if (dit === null) {
-    // A leaf (or O): there is nowhere left to go, so a fifth signal is wrong
-    // the moment the key goes down.
+  const dit = nextCode(settled.code, '.');
+  if (dit === null && nextCode(settled.code, '-') === null) {
+    // The end of every path: there is nowhere left to go, so another signal
+    // is wrong the moment the key goes down.
     events.push({ type: 'invalid', at: settled.code });
     return {
       state: { ...settled, code: ROOT, pressedAt: t, crossed: false, dead: true },
       events,
     };
   }
-  events.push({ type: 'down', preview: dit });
+  events.push({ type: 'down', preview: dit, fresh: settled.code === ROOT });
   return { state: { ...settled, pressedAt: t, crossed: false, dead: false }, events };
 }
 
@@ -137,9 +152,9 @@ export function release(s: ClassifierState, t: number, cfg: ClassifierConfig): S
   if (settled.dead) return { state: { ...settled, ...up }, events };
 
   const signal: Signal = settled.crossed ? '-' : '.';
-  const code = childOf(settled.code, signal);
+  const code = nextCode(settled.code, signal);
   if (code === null) {
-    // Unreachable: the dit child is checked on press, the dah child on swap.
+    // Released as a dit where only a dah can follow (6, for instance).
     events.push({ type: 'invalid', at: settled.code });
     return { state: { ...settled, ...up, code: ROOT }, events };
   }
@@ -160,14 +175,7 @@ export function commit(s: ClassifierState, t: number, cfg: ClassifierConfig): St
   const events: ClassifierEvent[] = [];
   const settled = settle(s, t, cfg, events);
 
-  if (settled.code !== ROOT) {
-    const letter = letterAt(settled.code);
-    if (letter !== null) events.push({ type: 'letter', letter, code: settled.code });
-    return {
-      state: { ...settled, code: ROOT, wordOpen: letter !== null || settled.wordOpen },
-      events,
-    };
-  }
+  if (settled.code !== ROOT) return { state: finishChar(settled, events), events };
   if (settled.wordOpen) {
     events.push({ type: 'space' });
     return { state: { ...settled, wordOpen: false, lastReleaseAt: null }, events };
@@ -180,7 +188,7 @@ export function cancel(s: ClassifierState, t: number): Step {
   if (s.pressedAt === null) return { state: s, events: [] };
   const events: ClassifierEvent[] = [];
   if (!s.dead) {
-    const preview = childOf(s.code, s.crossed ? '-' : '.');
+    const preview = nextCode(s.code, s.crossed ? '-' : '.');
     if (preview !== null) events.push({ type: 'abort', preview });
   }
   return {

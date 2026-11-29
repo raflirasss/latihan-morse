@@ -7,7 +7,7 @@ import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
 import { eggFor, eraseLastWord, type Egg } from '../../core/eggs';
-import { LETTERS, MORSE, type Letter } from '../../core/morse';
+import { LETTERS, MORSE, isLetter, type Char } from '../../core/morse';
 import { playbackTiming } from '../../core/settings';
 import { buildTimeline } from '../../core/timeline';
 import { CLASSIC_PLAYBACK, playbackFromWpm } from '../../core/timing';
@@ -17,6 +17,7 @@ import { S } from '../../strings';
 import { icon } from '../components/icons';
 import { createLamp } from '../components/lamp';
 import { TAPE_MAX, createStrip } from '../components/strip';
+import { createSymbols } from '../components/symbols';
 import { h } from '../dom';
 import { createKeying } from '../keying';
 import { isTouchFirst, onDeviceChange } from '../device';
@@ -30,6 +31,7 @@ let tape = '';
 export const playScreen: Screen = (root) => {
   const tree = createTree({ labels: getSettings().showLabels });
   const strip = createStrip(tape);
+  const symbols = createSymbols();
   const card = h('div', { class: 'card' }, tree.el);
 
   const keyBtn = h(
@@ -55,7 +57,7 @@ export const playScreen: Screen = (root) => {
   const lamp = createLamp(S.eggs.sosStop, () => stopEgg(), 'alarm');
   const announce = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
 
-  const addLetter = (letter: Letter, code: string) => {
+  const addLetter = (letter: Char, code: string) => {
     tape = (tape + letter).slice(-TAPE_MAX);
     strip.addLetter(letter, tree.rectOf(code));
   };
@@ -192,12 +194,16 @@ export const playScreen: Screen = (root) => {
       card.classList.toggle('is-down', down);
       keyBtn.classList.toggle('is-down', down);
     },
-    onPending: (code) => strip.setPending(code),
+    onPending(code) {
+      strip.setPending(code);
+      symbols.setPending(code);
+    },
     // Only your own letters get the landing pop. The HELP demo stays pure
     // beeps, so it sounds like the card and nothing else.
     onLetter(letter, code) {
       word += letter;
       addLetter(letter, code);
+      if (!isLetter(letter)) symbols.flash(letter);
       sfx.land();
     },
     onSpace() {
@@ -318,6 +324,7 @@ export const playScreen: Screen = (root) => {
         keyBtn,
         h('div', { class: 'play__row' }, helpBtn, labelsBtn),
         hint,
+        symbols.el,
       ),
       announce,
     ),

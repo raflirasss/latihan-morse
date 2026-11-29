@@ -239,6 +239,66 @@
 .sig--dit { width: 10px; }
 .sig--dah { width: 26px; }
 
+/* Numbers & signs: the characters past the card's edge. */
+
+.syms {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+}
+
+.syms__title {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.syms[open] .syms__title {
+  margin-bottom: 6px;
+}
+
+.syms__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sym {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 4px 2px;
+  background: color-mix(in srgb, var(--c) 25%, var(--panel));
+  border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 10px;
+}
+
+.sym__char {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.sym__code {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Still possible from the signals keyed so far: dashed ink. Exactly this: solid, filled. */
+.sym.is-candidate {
+  border: 2px dashed var(--ink);
+}
+
+.sym.is-exact {
+  background: var(--branch-i);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
 /* Desktop: card in the middle, strip above, key and modes to the right. */
 @media (min-width: 940px) {
   .play {

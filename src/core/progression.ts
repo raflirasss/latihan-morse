@@ -7,13 +7,17 @@
  * Pure logic only: randomness comes in as a function, nothing reads the clock.
  */
 
-import { LETTERS, MORSE, type Letter } from './morse';
+import { LETTERS, MORSE, type Char } from './morse';
 
 export type Step = 'listen' | 'send' | 'message';
 
+/** Letters live on the card's tree; numbers and signs run past its edge. */
+export type Group = 'letters' | 'numbers' | 'signs';
+
 export interface Level {
-  /** The letters this level introduces. */
-  letters: readonly Letter[];
+  group: Group;
+  /** The characters this level introduces. */
+  letters: readonly Char[];
   /** A message made only of letters known by the end of this level. */
   message?: string;
 }
@@ -23,14 +27,30 @@ export interface Level {
  * the tree, so every new node grows from one you already know.
  */
 export const LEVELS: readonly Level[] = [
-  { letters: ['E', 'T'] },
-  { letters: ['I', 'A', 'N', 'M'], message: 'TIME' },
-  { letters: ['S', 'U', 'R', 'W'] },
-  { letters: ['D', 'K', 'G', 'O'], message: 'GOOD WORDS' },
-  { letters: ['H', 'V', 'F', 'L'] },
-  { letters: ['P', 'J', 'B', 'X'], message: 'JUMP HIGHER' },
-  { letters: ['C', 'Y', 'Z', 'Q'], message: 'YOU CRACKED THE WHOLE TREE' },
+  { group: 'letters', letters: ['E', 'T'] },
+  { group: 'letters', letters: ['I', 'A', 'N', 'M'], message: 'TIME' },
+  { group: 'letters', letters: ['S', 'U', 'R', 'W'] },
+  { group: 'letters', letters: ['D', 'K', 'G', 'O'], message: 'GOOD WORDS' },
+  { group: 'letters', letters: ['H', 'V', 'F', 'L'] },
+  { group: 'letters', letters: ['P', 'J', 'B', 'X'], message: 'JUMP HIGHER' },
+  { group: 'letters', letters: ['C', 'Y', 'Z', 'Q'], message: 'YOU CRACKED THE WHOLE TREE' },
+  // Past the edge of the card: five signals each, with a pattern to them.
+  { group: 'numbers', letters: ['1', '2', '3', '4', '5'] },
+  { group: 'numbers', letters: ['6', '7', '8', '9', '0'] },
+  { group: 'signs', letters: ['.', ',', '?', '/', '='] },
+  { group: 'signs', letters: ["'", '(', ')', ':', '+', '-', '"', '@'] },
 ];
+
+/**
+ * What a level's drills ask: everything of the level's own group learned so
+ * far. A numbers level asks numbers, not the whole alphabet as well.
+ */
+export function poolOf(level: number): Char[] {
+  const group = LEVELS[level]?.group;
+  return LEVELS.slice(0, level + 1)
+    .filter((l) => l.group === group)
+    .flatMap((l) => l.letters);
+}
 
 /** Points needed to pass a step. A right answer earns one, a wrong one costs one. */
 export const TARGET: Readonly<Record<'listen' | 'send', number>> = { listen: 8, send: 6 };
@@ -40,12 +60,12 @@ export function stepsOf(level: number): Step[] {
 }
 
 /** Every letter known once `level` (0-based) is done. */
-export function lettersThrough(level: number): Letter[] {
+export function lettersThrough(level: number): Char[] {
   return LEVELS.slice(0, level + 1).flatMap((l) => l.letters);
 }
 
 /** The level that introduces a letter. */
-export function levelOf(letter: Letter): number {
+export function levelOf(letter: Char): number {
   return LEVELS.findIndex((l) => l.letters.includes(letter));
 }
 
@@ -96,11 +116,11 @@ export function pickWeighted<T>(
 export const FRESH_BOOST = 2.5;
 
 /** Weight of a letter in a drill: how weak it is, boosted while it is new. */
-export function drillWeight(letter: Letter, fresh: readonly Letter[], weakness: (l: Letter) => number): number {
+export function drillWeight(letter: Char, fresh: readonly Char[], weakness: (l: Char) => number): number {
   return weakness(letter) * (fresh.includes(letter) ? FRESH_BOOST : 1);
 }
 
 /** Tree nodes that are still locked once `completed` levels are done (the next level counts as open). */
-export function lockedCodes(open: readonly Letter[]): Set<string> {
+export function lockedCodes(open: readonly Char[]): Set<string> {
   return new Set(LETTERS.filter((l) => !open.includes(l)).map((l) => MORSE[l]));
 }

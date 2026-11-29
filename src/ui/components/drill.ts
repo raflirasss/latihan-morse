@@ -13,7 +13,7 @@
 import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
-import { MORSE, branchOf, isLetter, pathTo, type Letter } from '../../core/morse';
+import { CODES, charBranch, isChar, pathTo, type Char } from '../../core/morse';
 import { drillWeight, pickWeighted, scoreAnswer } from '../../core/progression';
 import { learnTiming } from '../../core/settings';
 import { recordHeard, weakness } from '../../core/stats';
@@ -32,10 +32,10 @@ export type DrillMode = 'listen' | 'send' | 'mixed';
 export interface DrillOptions {
   tree: TreeView;
   card: Card;
-  /** Letters that can be asked. */
-  pool: readonly Letter[];
-  /** Letters being learned right now; asked more often. */
-  fresh: readonly Letter[];
+  /** Chars that can be asked. */
+  pool: readonly Char[];
+  /** Chars being learned right now; asked more often. */
+  fresh: readonly Char[];
   mode: DrillMode;
   /** Points needed to pass, or null to go on for ever. */
   target: number | null;
@@ -48,7 +48,7 @@ export interface Drill {
   /** Ask the first question. Call from a user gesture so audio can start. */
   start(): void;
   /** A letter keyed on the card. */
-  keyed(letter: Letter): void;
+  keyed(letter: Char): void;
   /** A path keyed that the tree does not have. */
   invalid(): void;
   /** The key went down: stop anything playing so the user can be heard. */
@@ -65,8 +65,8 @@ const pretty = (code: string) => code.replace(/\./g, '·').replace(/-/g, '–');
 export function createDrill(o: DrillOptions): Drill {
   const { tree, card } = o;
   let kind: 'listen' | 'send' = o.mode === 'send' ? 'send' : 'listen';
-  let current: Letter | null = null;
-  let last: Letter | undefined;
+  let current: Char | null = null;
+  let last: Char | undefined;
   /** Waiting for an answer (false while showing feedback). */
   let open = false;
   let points = 0;
@@ -86,13 +86,13 @@ export function createDrill(o: DrillOptions): Drill {
   const meterText = h('p', { class: 'readout' });
   const replay = h('button', { class: 'btn', type: 'button' });
   const choices = h('div', { class: 'choices', role: 'group', 'aria-label': T.choices });
-  const choiceBtns = new Map<Letter, HTMLButtonElement>();
+  const choiceBtns = new Map<Char, HTMLButtonElement>();
 
   const sorted = [...o.pool].sort();
   for (const letter of sorted) {
     const b = h(
       'button',
-      { class: 'choice', type: 'button', 'data-branch': branchOf(MORSE[letter]) },
+      { class: 'choice', type: 'button', 'data-branch': charBranch(letter) },
       letter,
     );
     b.addEventListener('click', () => answerListen(letter));
@@ -129,7 +129,7 @@ export function createDrill(o: DrillOptions): Drill {
     playback = null;
   }
 
-  function playLetter(letter: Letter, labels: boolean): void {
+  function playChar(letter: Char, labels: boolean): void {
     stopSound();
     tree.setLabels(labels);
     void unlockAudio().then(() => {
@@ -165,12 +165,12 @@ export function createDrill(o: DrillOptions): Drill {
       choices.hidden = false;
       replay.textContent = T.hear;
       tree.clear();
-      playLetter(current, false);
+      playChar(current, false);
     } else {
       title.textContent = T.sendTitle;
       ask.textContent = T.sendAsk;
       target.hidden = false;
-      target.dataset.branch = branchOf(MORSE[current]) ?? '';
+      target.dataset.branch = charBranch(current) ?? '';
       target.replaceChildren(h('span', { class: 'drill__letter' }, current), h('span', { class: 'drill__code' }));
       choices.hidden = true;
       replay.textContent = T.showMe;
@@ -196,7 +196,7 @@ export function createDrill(o: DrillOptions): Drill {
     }
   }
 
-  function answerListen(letter: Letter): void {
+  function answerListen(letter: Char): void {
     if (!open || kind !== 'listen' || current === null) return;
     open = false;
     const want = current;
@@ -206,7 +206,7 @@ export function createDrill(o: DrillOptions): Drill {
     // Show where it lives: the whole path, with names.
     stopSound();
     tree.setLabels(true);
-    tree.setLit(pathTo(MORSE[want]));
+    tree.setLit(pathTo(CODES[want]));
     choiceBtns.get(want)?.classList.add('is-right');
     if (!correct) choiceBtns.get(letter)?.classList.add('is-wrong');
     feedback.textContent = correct ? T.right : T.wasActually(want);
@@ -215,7 +215,7 @@ export function createDrill(o: DrillOptions): Drill {
     if (o.target !== null && points >= o.target) return;
     if (!correct) {
       // Hear the right one again while its path is lit.
-      timer = window.setTimeout(() => playLetter(want, true), 500);
+      timer = window.setTimeout(() => playChar(want, true), 500);
     }
     const wait = correct ? NEXT_AFTER_RIGHT : NEXT_AFTER_WRONG;
     window.setTimeout(() => {
@@ -223,7 +223,7 @@ export function createDrill(o: DrillOptions): Drill {
     }, wait);
   }
 
-  function answerSend(letter: Letter | null): void {
+  function answerSend(letter: Char | null): void {
     if (!open || kind !== 'send' || current === null) return;
     const want = current;
     const correct = letter === want;
@@ -238,15 +238,15 @@ export function createDrill(o: DrillOptions): Drill {
       return;
     }
     // Wrong: same letter again, now with its code shown as a hint.
-    feedback.textContent = letter === null ? T.noBranch : T.keyedInstead(letter, want, pretty(MORSE[want]));
-    target.querySelector('.drill__code')!.textContent = pretty(MORSE[want]);
+    feedback.textContent = letter === null ? T.noBranch : T.keyedInstead(letter, want, pretty(CODES[want]));
+    target.querySelector('.drill__code')!.textContent = pretty(CODES[want]);
     settle(false);
   }
 
   replay.addEventListener('click', () => {
     if (current === null) return;
     // In Send, "Show me" plays the target with its name visible: a demonstration.
-    playLetter(current, kind === 'send' || !open);
+    playChar(current, kind === 'send' || !open);
   });
 
   // Typing a letter answers a Listen question.
@@ -254,7 +254,7 @@ export function createDrill(o: DrillOptions): Drill {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
     const letter = e.key.toUpperCase();
-    if (letter.length === 1 && isLetter(letter) && o.pool.includes(letter)) {
+    if (letter.length === 1 && isChar(letter) && o.pool.includes(letter)) {
       e.preventDefault();
       answerListen(letter);
     }

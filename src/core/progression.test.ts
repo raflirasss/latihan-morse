@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LETTERS, MORSE, letterAt } from './morse';
+import { CHARS, LETTERS, MORSE, letterAt } from './morse';
 import {
   FRESH_BOOST,
   LEVELS,
@@ -9,6 +9,7 @@ import {
   lettersThrough,
   levelOf,
   lockedCodes,
+  poolOf,
   nextCombo,
   pickWeighted,
   scoreAnswer,
@@ -22,10 +23,19 @@ function seeded(seed: number): () => number {
 }
 
 describe('levels', () => {
-  it('teach every letter exactly once', () => {
+  it('teach every character exactly once: the letters first, then numbers, then signs', () => {
     const taught = LEVELS.flatMap((l) => l.letters);
-    expect(taught).toHaveLength(26);
-    expect([...taught].sort()).toEqual([...LETTERS]);
+    expect([...taught].sort()).toEqual([...CHARS].sort());
+    const letterLevels = LEVELS.filter((l) => l.group === 'letters');
+    expect(letterLevels.flatMap((l) => l.letters).sort()).toEqual([...LETTERS]);
+    expect(LEVELS.map((l) => l.group).join(' ')).toMatch(/^(letters )+(numbers )+(signs ?)+$/);
+  });
+
+  it('drill only the level group', () => {
+    expect(poolOf(1)).toEqual(['E', 'T', 'I', 'A', 'N', 'M']);
+    expect(poolOf(7)).toEqual(['1', '2', '3', '4', '5']);
+    expect(poolOf(8)).toHaveLength(10);
+    expect(poolOf(10)).toHaveLength(13);
   });
 
   it('start with the two root keys, E and T', () => {
@@ -59,7 +69,8 @@ describe('levels', () => {
   it('accumulates known letters', () => {
     expect(lettersThrough(0)).toEqual(['E', 'T']);
     expect(lettersThrough(1)).toEqual(['E', 'T', 'I', 'A', 'N', 'M']);
-    expect(lettersThrough(LEVELS.length - 1)).toHaveLength(26);
+    expect(lettersThrough(6)).toHaveLength(26);
+    expect(lettersThrough(LEVELS.length - 1)).toHaveLength(CHARS.length);
   });
 
   it('lets you play finished levels and the next one, nothing further', () => {
@@ -77,7 +88,7 @@ describe('levels', () => {
     expect(locked.size).toBe(24);
     expect(locked.has(MORSE.E)).toBe(false);
     expect(locked.has(MORSE.A)).toBe(true);
-    expect(lockedCodes(lettersThrough(LEVELS.length - 1)).size).toBe(0);
+    expect(lockedCodes(lettersThrough(6)).size).toBe(0);
   });
 });
 

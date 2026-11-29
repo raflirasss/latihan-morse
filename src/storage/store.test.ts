@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../core/progression';
 import { DEFAULT_SETTINGS } from '../core/settings';
 import {
   EMPTY_DAILY,
@@ -94,7 +95,7 @@ describe('sanitizeDaily', () => {
 
 describe('sanitizeProgress', () => {
   it('never claims more levels than exist', () => {
-    expect(sanitizeProgress({ completed: 999 }).completed).toBe(7);
+    expect(sanitizeProgress({ completed: 999 }).completed).toBe(LEVELS.length);
   });
 
   it('drops negative and fractional numbers', () => {

@@ -8,7 +8,7 @@
  * improve instead of averaging over everything you ever did.
  */
 
-import { LETTERS, MORSE, isLetter, type Letter } from './morse';
+import { CHARS, CODES, isChar, type Char } from './morse';
 
 /** How many recent hearing results count, per letter. */
 export const HEARD_WINDOW = 40;
@@ -17,29 +17,29 @@ export const KEYED_WINDOW = 20;
 /** Fewer results than this and a letter is not judged yet. */
 export const MIN_SAMPLES = 3;
 
-export interface LetterRecord {
+export interface CharRecord {
   /** Recent hearing results, oldest first: "1" right, "0" wrong. */
   heard: string;
   /** Recent keying speeds in ms per Morse unit, oldest first. */
   keyed: number[];
 }
 
-export type StatsData = Partial<Record<Letter, LetterRecord>>;
+export type StatsData = Partial<Record<Char, CharRecord>>;
 
-const EMPTY: LetterRecord = { heard: '', keyed: [] };
+const EMPTY: CharRecord = { heard: '', keyed: [] };
 
 /**
  * A letter's length in Morse units, from its first signal to its last:
  * dits are 1, dahs are 3, and the gap between two signals is 1.
  */
-export function letterUnits(letter: Letter): number {
-  const code = MORSE[letter];
+export function letterUnits(letter: Char): number {
+  const code = CODES[letter];
   let units = code.length - 1;
   for (const s of code) units += s === '.' ? 1 : 3;
   return units;
 }
 
-export function recordHeard(data: StatsData, letter: Letter, right: boolean): StatsData {
+export function recordHeard(data: StatsData, letter: Char, right: boolean): StatsData {
   const rec = data[letter] ?? EMPTY;
   const heard = (rec.heard + (right ? '1' : '0')).slice(-HEARD_WINDOW);
   return { ...data, [letter]: { ...rec, heard } };
@@ -50,7 +50,7 @@ export function recordHeard(data: StatsData, letter: Letter, right: boolean): St
  * release. Implausible times (faster than 60 WPM or slower than 2 WPM) are
  * dropped; they are slips and stalls, not speed.
  */
-export function recordKeyed(data: StatsData, letter: Letter, ms: number): StatsData {
+export function recordKeyed(data: StatsData, letter: Char, ms: number): StatsData {
   if (!Number.isFinite(ms) || ms <= 0) return data;
   const unitMs = ms / letterUnits(letter);
   if (unitMs < 1200 / 60 || unitMs > 1200 / 2) return data;
@@ -63,7 +63,7 @@ export function recordKeyed(data: StatsData, letter: Letter, ms: number): StatsD
 export function recordGuess(data: StatsData, guess: string, answer: string): StatsData {
   let next = data;
   Array.from(answer).forEach((ch, i) => {
-    if (isLetter(ch)) next = recordHeard(next, ch, guess[i] === ch);
+    if (isChar(ch)) next = recordHeard(next, ch, guess[i] === ch);
   });
   return next;
 }
@@ -74,7 +74,7 @@ export interface Accuracy {
   rate: number;
 }
 
-export function accuracy(rec: LetterRecord | undefined): Accuracy | null {
+export function accuracy(rec: CharRecord | undefined): Accuracy | null {
   if (!rec || rec.heard.length === 0) return null;
   let right = 0;
   for (const ch of rec.heard) if (ch === '1') right++;
@@ -88,7 +88,7 @@ function median(values: readonly number[]): number {
 }
 
 /** Typical keying speed in WPM (median of recent letters), or null without data. */
-export function speedWpm(rec: LetterRecord | undefined): number | null {
+export function speedWpm(rec: CharRecord | undefined): number | null {
   if (!rec || rec.keyed.length === 0) return null;
   return 1200 / median(rec.keyed);
 }
@@ -102,8 +102,8 @@ export function smoothedRate(acc: Accuracy): number {
 }
 
 /** The letters heard wrong most often, worst first. Needs MIN_SAMPLES per letter. */
-export function hardestToHear(data: StatsData, count = 5): Letter[] {
-  return LETTERS.flatMap((letter) => {
+export function hardestToHear(data: StatsData, count = 5): Char[] {
+  return CHARS.flatMap((letter) => {
     const acc = accuracy(data[letter]);
     return acc && acc.total >= MIN_SAMPLES && acc.right < acc.total ? [{ letter, score: smoothedRate(acc) }] : [];
   })
@@ -113,8 +113,8 @@ export function hardestToHear(data: StatsData, count = 5): Letter[] {
 }
 
 /** The letters keyed most slowly, slowest first. Needs MIN_SAMPLES per letter. */
-export function slowestToKey(data: StatsData, count = 5): Letter[] {
-  return LETTERS.flatMap((letter) => {
+export function slowestToKey(data: StatsData, count = 5): Char[] {
+  return CHARS.flatMap((letter) => {
     const rec = data[letter];
     const wpm = speedWpm(rec);
     return wpm !== null && rec!.keyed.length >= MIN_SAMPLES ? [{ letter, wpm }] : [];
@@ -127,17 +127,17 @@ export function slowestToKey(data: StatsData, count = 5): Letter[] {
 /**
  * How much practice a letter needs, as a weight for picking drill questions:
  * 1 for a letter you know well, up to about 3.5 for one you keep missing or
- * key far slower than your others. Letters never heard sit a little above 1,
+ * key far slower than your others. Chars never heard sit a little above 1,
  * so they get tried.
  */
-export function weakness(data: StatsData, letter: Letter): number {
+export function weakness(data: StatsData, letter: Char): number {
   const rec = data[letter];
   const acc = accuracy(rec);
   let w = acc ? 1 + 2 * (1 - smoothedRate(acc)) : 1.3;
 
   const wpm = speedWpm(rec);
   if (wpm !== null) {
-    const others = LETTERS.map((l) => speedWpm(data[l])).filter((v): v is number => v !== null);
+    const others = CHARS.map((l) => speedWpm(data[l])).filter((v): v is number => v !== null);
     const typical = median(others);
     // Slower than your own typical speed adds up to half a point.
     if (wpm < typical) w += Math.min(0.5, (typical / wpm - 1) * 0.5);
@@ -146,14 +146,14 @@ export function weakness(data: StatsData, letter: Letter): number {
 }
 
 export function hasAnyStats(data: StatsData): boolean {
-  return LETTERS.some((l) => (data[l]?.heard.length ?? 0) > 0 || (data[l]?.keyed.length ?? 0) > 0);
+  return CHARS.some((l) => (data[l]?.heard.length ?? 0) > 0 || (data[l]?.keyed.length ?? 0) > 0);
 }
 
 /** Turn anything read back from storage into valid stats. */
 export function sanitizeStats(raw: unknown): StatsData {
   if (typeof raw !== 'object' || raw === null) return {};
   const out: StatsData = {};
-  for (const letter of LETTERS) {
+  for (const letter of CHARS) {
     const rec = (raw as Record<string, unknown>)[letter];
     if (typeof rec !== 'object' || rec === null) continue;
     const r = rec as Record<string, unknown>;

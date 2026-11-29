@@ -8,7 +8,7 @@ import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
 import { MESSAGE_MAX, decodeMessage, encodeMessage, guessMatches, prepareMessage } from '../../core/messageCodec';
-import { MORSE, branchOf, type Letter } from '../../core/morse';
+import { charBranch } from '../../core/morse';
 import { LIMITS, playbackTiming } from '../../core/settings';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
@@ -239,7 +239,7 @@ function receive(root: HTMLElement, answer: string): () => void {
           'span',
           { class: 'reveal__word' },
           ...Array.from(word, (ch) =>
-            h('span', { class: 'tile', 'data-branch': branchOf(MORSE[ch as Letter]) }, ch),
+            h('span', { class: 'tile', 'data-branch': charBranch(ch) }, ch),
           ),
         ),
       ),

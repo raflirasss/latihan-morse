@@ -5,7 +5,7 @@
  * sound and light can never disagree about the rhythm.
  */
 
-import { MORSE, pathTo, sanitizeText, type Letter, type Signal } from './morse';
+import { CODES, cleanText, pathTo, type Char, type Signal } from './morse';
 import type { PlaybackTiming } from './timing';
 
 export interface TimelineSignal {
@@ -19,7 +19,7 @@ export interface TimelineSignal {
 
 export interface TimelineLetter {
   index: number;
-  letter: Letter;
+  letter: Char;
   code: string;
   start: number;
   /** End of the letter's last tone. */
@@ -37,7 +37,7 @@ export interface Timeline {
 }
 
 export function buildTimeline(text: string, timing: PlaybackTiming): Timeline {
-  const clean = sanitizeText(text);
+  const clean = cleanText(text);
   const letters: TimelineLetter[] = [];
   const signals: TimelineSignal[] = [];
   let t = 0;
@@ -45,8 +45,8 @@ export function buildTimeline(text: string, timing: PlaybackTiming): Timeline {
   for (const word of clean.split(' ').filter(Boolean)) {
     let firstInWord = true;
     for (const ch of word) {
-      const letter = ch as Letter;
-      const code = MORSE[letter];
+      const letter = ch as Char;
+      const code = CODES[letter];
       if (letters.length > 0) t += firstInWord ? timing.wordGap : timing.letterGap;
       firstInWord = false;
 

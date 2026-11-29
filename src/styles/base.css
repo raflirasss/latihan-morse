@@ -32,6 +32,10 @@
 [data-branch='a'] { --c: var(--branch-a); }
 [data-branch='n'] { --c: var(--branch-n); }
 [data-branch='m'] { --c: var(--branch-m); }
+/* Digits and punctuation live past the card's edge: no branch, a neutral tint. */
+:is(.tile, .mini-tile, .choice, .drill__target, .sym):is(:not([data-branch]), [data-branch='']) {
+  --c: var(--muted);
+}
 
 *,
 *::before,

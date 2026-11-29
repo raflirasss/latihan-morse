@@ -4,7 +4,7 @@
  * at the end shows the signals keyed so far for the letter in progress.
  */
 
-import { MORSE, branchOf, isLetter, type Letter } from '../../core/morse';
+import { charBranch, isChar, type Char } from '../../core/morse';
 import { S } from '../../strings';
 import { h } from '../dom';
 import { motionOK } from '../motion';
@@ -18,7 +18,7 @@ export interface Strip {
    * Append a letter. Given a starting rectangle, it flies in from there.
    * A `reply` tile is the card talking back, drawn hollow.
    */
-  addLetter(letter: Letter, from: DOMRect | null, reply?: boolean): void;
+  addLetter(letter: Char, from: DOMRect | null, reply?: boolean): void;
   /** Replace everything with this text, without animation. */
   set(text: string): void;
   addSpace(): void;
@@ -28,8 +28,8 @@ export interface Strip {
   destroy(): void;
 }
 
-function tile(letter: Letter): HTMLSpanElement {
-  return h('span', { class: 'tile', 'data-branch': branchOf(MORSE[letter]) }, letter);
+function tile(letter: Char): HTMLSpanElement {
+  return h('span', { class: 'tile', 'data-branch': charBranch(letter) }, letter);
 }
 
 function gap(): HTMLSpanElement {
@@ -51,7 +51,7 @@ export function createStrip(initial: string): Strip {
   const flyers = new Set<HTMLElement>();
   let pendingCode = '';
 
-  for (const ch of initial) tape.append(isLetter(ch) ? tile(ch) : gap());
+  for (const ch of initial) tape.append(isChar(ch) ? tile(ch) : gap());
 
   const refresh = () => {
     empty.hidden = tape.childElementCount > 0 || pendingCode !== '';
@@ -60,7 +60,7 @@ export function createStrip(initial: string): Strip {
   };
   refresh();
 
-  function fly(target: HTMLElement, letter: Letter, from: DOMRect): void {
+  function fly(target: HTMLElement, letter: Char, from: DOMRect): void {
     const to = target.getBoundingClientRect();
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
     const dy = from.top + from.height / 2 - (to.top + to.height / 2);
@@ -103,7 +103,7 @@ export function createStrip(initial: string): Strip {
       if (from && motionOK() && typeof target.animate === 'function') fly(target, letter, from);
     },
     set(text) {
-      tape.replaceChildren(...Array.from(text, (ch) => (isLetter(ch) ? tile(ch) : gap())));
+      tape.replaceChildren(...Array.from(text, (ch) => (isChar(ch) ? tile(ch) : gap())));
       refresh();
     },
     addSpace() {

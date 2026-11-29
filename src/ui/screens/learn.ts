@@ -11,13 +11,14 @@ import { unlockAudio } from '../../audio/context';
 import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
 import { cleanGuess, grade } from '../../core/daily';
-import { MORSE, branchOf, letterAt, type Letter } from '../../core/morse';
+import { CODES, charBranch, letterAt, type Char } from '../../core/morse';
 import {
   LEVELS,
   TARGET,
   canPlay,
   lettersThrough,
   lockedCodes,
+  poolOf,
   stepsOf,
   type Step,
 } from '../../core/progression';
@@ -40,15 +41,15 @@ import { playOnTree } from '../treePlayback';
 const T = S.learn;
 
 /** Everything open once `completed` levels are done: those, plus the next one. */
-function openLetters(completed: number): Letter[] {
+function openLetters(completed: number): Char[] {
   return lettersThrough(Math.min(completed, LEVELS.length - 1));
 }
 
-const letterTiles = (letters: readonly Letter[]) =>
+const letterTiles = (letters: readonly Char[]) =>
   h(
     'span',
     { class: 'mini-tiles' },
-    ...letters.map((l) => h('span', { class: 'mini-tile', 'data-branch': branchOf(MORSE[l]) }, l)),
+    ...letters.map((l) => h('span', { class: 'mini-tile', 'data-branch': charBranch(l) }, l)),
   );
 
 const head = (title: string, lead: string, extra?: Node) =>
@@ -60,7 +61,7 @@ const head = (title: string, lead: string, extra?: Node) =>
   );
 
 /** A card that is also the key, wired to whatever drill or step is active. */
-function keyCard(onLetter: (l: Letter) => void, onInvalid: () => void, onPress: () => void): {
+function keyCard(onLetter: (l: Char) => void, onInvalid: () => void, onPress: () => void): {
   tree: TreeView;
   card: Card;
   keying: Keying;
@@ -246,7 +247,7 @@ function messageStep(tree: TreeView, card: Card, message: string, onPass: () => 
       form,
     ),
     /** Keyed letters land in the answer box. */
-    keyed(letter: Letter) {
+    keyed(letter: Char) {
       input.value = cleanGuess(input.value) + letter;
     },
     interrupt: stop,
@@ -262,11 +263,13 @@ function messageStep(tree: TreeView, card: Card, message: string, onPass: () => 
 function level(root: HTMLElement, index: number): () => void {
   const def = LEVELS[index]!;
   const steps = stepsOf(index);
+  /** The tree shows everything learned; the drills ask this level's own group. */
   const pool = lettersThrough(index);
+  const asked = poolOf(index);
   const { combo, hit } = trackCombo();
 
   /** Whatever currently owns the key: a drill or the message step. */
-  let active: { keyed(l: Letter): void; invalid?(): void; interrupt(): void; destroy(): void } | null = null;
+  let active: { keyed(l: Char): void; invalid?(): void; interrupt(): void; destroy(): void } | null = null;
   const { tree, card, keying } = keyCard(
     (l) => active?.keyed(l),
     () => active?.invalid?.(),
@@ -280,7 +283,7 @@ function level(root: HTMLElement, index: number): () => void {
   const body = h('div', { class: 'stack' });
   const panel = h('section', { class: 'panel duo__side' }, stepList, body);
 
-  const parents = [...new Set(def.letters.map((l) => letterAt(MORSE[l].slice(0, -1))).filter((p) => p !== null))];
+  const parents = [...new Set(def.letters.map((l) => letterAt(CODES[l].slice(0, -1))).filter((p) => p !== null))];
 
   function run(stepIndex: number): void {
     active?.destroy();
@@ -307,7 +310,7 @@ function level(root: HTMLElement, index: number): () => void {
     const drill: Drill = createDrill({
       tree,
       card,
-      pool,
+      pool: asked,
       fresh: def.letters,
       mode: step,
       target: TARGET[step],
@@ -354,14 +357,24 @@ function level(root: HTMLElement, index: number): () => void {
   body.append(
     h('h2', { class: 'panel__title' }, T.newLetters),
     letterTiles(def.letters),
-    h('p', {}, index === 0 ? T.introFirst : T.intro(def.letters.join(' '), parents.join(' and '))),
+    h(
+      'p',
+      {},
+      def.group === 'numbers'
+        ? T.introNumbers(def.letters.join(' '))
+        : def.group === 'signs'
+          ? T.introSigns(def.letters.join(' '))
+          : index === 0
+            ? T.introFirst
+            : T.intro(def.letters.join(' '), parents.join(' and ')),
+    ),
     h('p', { class: 'field__hint' }, T.introGo),
     h('div', { class: 'row' }, startBtn),
   );
   stepEls[0]?.classList.add('is-now');
 
   // While on the intro, show where the new letters are.
-  tree.setLit(def.letters.map((l) => MORSE[l]));
+  tree.setLit(def.letters.map((l) => CODES[l]));
 
   root.append(
     h(

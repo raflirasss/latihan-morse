@@ -3,7 +3,7 @@
  * heatmap on the tree itself, so the weak spots sit where the letters live.
  */
 
-import { LETTERS, MORSE, type Letter } from '../../core/morse';
+import { CODES, DIGITS, LETTERS, PUNCTUATION, type Char } from '../../core/morse';
 import {
   accuracy,
   hardestToHear,
@@ -36,16 +36,16 @@ function heatFor(data: StatsData, view: View): Map<string, number> {
     const rec = data[letter];
     if (view === 'hearing') {
       const acc = accuracy(rec);
-      if (acc) levels.set(MORSE[letter], acc.rate);
+      if (acc) levels.set(CODES[letter], acc.rate);
     } else {
       const wpm = speedWpm(rec);
-      if (wpm !== null) levels.set(MORSE[letter], (wpm - WPM_LOW) / (WPM_HIGH - WPM_LOW));
+      if (wpm !== null) levels.set(CODES[letter], (wpm - WPM_LOW) / (WPM_HIGH - WPM_LOW));
     }
   }
   return levels;
 }
 
-function valueText(data: StatsData, letter: Letter, view: View): string {
+function valueText(data: StatsData, letter: Char, view: View): string {
   if (view === 'hearing') {
     const acc = accuracy(data[letter]);
     return acc ? T.percent(Math.round(acc.rate * 100)) : T.none;
@@ -54,7 +54,7 @@ function valueText(data: StatsData, letter: Letter, view: View): string {
   return wpm === null ? T.none : T.wpm(Math.round(wpm));
 }
 
-function describe(data: StatsData, letter: Letter): string {
+function describe(data: StatsData, letter: Char): string {
   const rec = data[letter];
   const acc = accuracy(rec);
   const wpm = speedWpm(rec);
@@ -69,7 +69,7 @@ export const statsScreen: Screen = (root) => {
   const tree = createTree({ labels: true });
   const card = createCard(tree, { still: true });
   let view = lastView;
-  let picked: Letter | null = null;
+  let picked: Char | null = null;
 
   // Tabs
   const tabButton = (name: View, label: string) =>
@@ -93,16 +93,17 @@ export const statsScreen: Screen = (root) => {
   const weakList = h('div', { class: 'letter-row' });
   const detail = h('p', { class: 'detail', role: 'status' }, T.pick);
   const grid = h('div', { class: 'letter-grid', role: 'group', 'aria-label': T.all });
-  const buttons = new Map<Letter, HTMLButtonElement>();
+  const extraGrid = h('div', { class: 'letter-grid', role: 'group', 'aria-label': T.extra });
+  const buttons = new Map<Char, HTMLButtonElement>();
 
-  function pick(letter: Letter | null): void {
+  function pick(letter: Char | null): void {
     picked = letter;
-    tree.setMarked(letter === null ? null : MORSE[letter]);
+    tree.setMarked(letter === null ? null : CODES[letter]);
     for (const [l, b] of buttons) b.setAttribute('aria-pressed', String(l === letter));
-    detail.textContent = letter === null ? T.pick : `${letter}  ${MORSE[letter].replace(/\./g, '·').replace(/-/g, '–')}. ${describe(data, letter)}.`;
+    detail.textContent = letter === null ? T.pick : `${letter}  ${CODES[letter].replace(/\./g, '·').replace(/-/g, '–')}. ${describe(data, letter)}.`;
   }
 
-  function letterButton(letter: Letter, value: string): HTMLButtonElement {
+  function letterButton(letter: Char, value: string): HTMLButtonElement {
     const b = h(
       'button',
       {
@@ -139,13 +140,17 @@ export const statsScreen: Screen = (root) => {
     );
 
     buttons.clear();
-    grid.replaceChildren(
-      ...LETTERS.map((letter) => {
-        const b = letterButton(letter, valueText(data, letter, view));
-        buttons.set(letter, b);
-        return b;
-      }),
-    );
+    const fill = (target: HTMLElement, chars: readonly Char[]) =>
+      target.replaceChildren(
+        ...chars.map((letter) => {
+          const b = letterButton(letter, valueText(data, letter, view));
+          buttons.set(letter, b);
+          return b;
+        }),
+      );
+    fill(grid, LETTERS);
+    // Numbers and signs are off the card, so they have no place on the heat map: a list only.
+    fill(extraGrid, [...DIGITS, ...PUNCTUATION]);
     pick(picked);
   }
 
@@ -200,6 +205,8 @@ export const statsScreen: Screen = (root) => {
         weakList,
         h('h2', { class: 'panel__subtitle' }, T.all),
         grid,
+        h('h2', { class: 'panel__subtitle' }, T.extra),
+        extraGrid,
         detail,
         empty ? null : h('div', { class: 'stack stack--tight' }, forget.el, h('p', { class: 'field__hint' }, T.forgetNote)),
       ),

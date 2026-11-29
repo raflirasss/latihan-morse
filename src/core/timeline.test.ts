@@ -40,15 +40,16 @@ describe('timeline', () => {
     expect(tl.letters[1]!.start - tl.letters[0]!.end).toBe(2800);
   });
 
-  it('ignores characters that are not letters', () => {
-    const tl = buildTimeline(' e-t! ', CLASSIC_PLAYBACK);
-    expect(tl.text).toBe('E T');
-    expect(tl.letters).toHaveLength(2);
+  it('plays digits and punctuation, and ignores what Morse has no code for', () => {
+    const tl = buildTimeline(' e-t! 73 ', CLASSIC_PLAYBACK);
+    expect(tl.text).toBe('E-T 73');
+    expect(tl.letters.map((l) => l.letter).join('')).toBe('E-T73');
+    expect(tl.letters[1]!.code).toBe('-....-');
   });
 
   it('returns an empty timeline for empty input', () => {
     expect(buildTimeline('', CLASSIC_PLAYBACK)).toEqual({ text: '', letters: [], signals: [], duration: 0 });
-    expect(buildTimeline('42', CLASSIC_PLAYBACK).duration).toBe(0);
+    expect(buildTimeline('~^!', CLASSIC_PLAYBACK).duration).toBe(0);
   });
 
   it('never overlaps tones and keeps them in order', () => {

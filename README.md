@@ -44,6 +44,17 @@ src/
 The classifier never reads the clock. It is handed timestamps, so its tests run
 on made-up timelines.
 
+## Numbers and punctuation
+
+Digits (five signals) and 13 common punctuation marks (five or six) are keyed
+straight on: keying simply continues past the fourth signal, off the edge of
+the card. On Play, the **Numbers & signs** panel lists them with their codes,
+picks out what the signals so far could still become, and opens by itself
+once the path leaves the card. Stopping part-way on something that is not a
+character (`..--`, say) counts as a miss. The Translator and WAV export
+handle them both ways. Secret message links stay letters-only so existing
+links keep working; the daily and the challenge use words.
+
 ## Keying
 
 Settings → Your hand → **Key with** picks what keys Morse on a computer:
@@ -74,7 +85,8 @@ Built:
 ## Learn
 
 Seven levels open the tree one branch at a time, and a letter only ever
-appears after its parent:
+appears after its parent. Four more teach numbers and punctuation, which run
+past the edge of the card:
 
 | Level | New letters | Ends with a secret |
 | ----- | ----------- | ------------------ |
@@ -84,7 +96,11 @@ appears after its parent:
 | 4 | D K G O | GOOD WORDS |
 | 5 | H V F L | |
 | 6 | P J B X | JUMP HIGHER |
-| 7 | C Y Z Q | (the last one) |
+| 7 | C Y Z Q | YOU CRACKED THE WHOLE TREE |
+| 8 | 1 2 3 4 5 | |
+| 9 | 6 7 8 9 0 | |
+| 10 | . , ? / = | |
+| 11 | ' ( ) : + - " @ | |
 
 Each level is Listen (a letter plays on the tree with names hidden; name it by
 tapping, typing, or keying it back), then Send (key the letter shown), then the

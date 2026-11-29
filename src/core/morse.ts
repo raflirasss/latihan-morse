@@ -46,6 +46,46 @@ export const MORSE: Readonly<Record<Letter, string>> = {
   Z: '--..',
 };
 
+export const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const;
+export type Digit = (typeof DIGITS)[number];
+
+/** The punctuation in everyday use (ITU-R M.1677-1). */
+export const PUNCTUATION = ['.', ',', '?', "'", '/', '(', ')', ':', '=', '+', '-', '"', '@'] as const;
+export type Punct = (typeof PUNCTUATION)[number];
+
+/** Anything that can be keyed: a letter, a digit or a punctuation mark. */
+export type Char = Letter | Digit | Punct;
+
+export const CHARS: readonly Char[] = [...LETTERS, ...DIGITS, ...PUNCTUATION];
+
+/** Every character's code. Letters are on the card's tree; the rest go past its edge. */
+export const CODES: Readonly<Record<Char, string>> = {
+  ...MORSE,
+  '1': '.----',
+  '2': '..---',
+  '3': '...--',
+  '4': '....-',
+  '5': '.....',
+  '6': '-....',
+  '7': '--...',
+  '8': '---..',
+  '9': '----.',
+  '0': '-----',
+  '.': '.-.-.-',
+  ',': '--..--',
+  '?': '..--..',
+  "'": '.----.',
+  '/': '-..-.',
+  '(': '-.--.',
+  ')': '-.--.-',
+  ':': '---...',
+  '=': '-...-',
+  '+': '.-.-.',
+  '-': '-....-',
+  '"': '.-..-.',
+  '@': '.--.-.',
+};
+
 /** The antenna: where every letter starts. */
 export const ROOT = '';
 
@@ -53,6 +93,37 @@ const LETTER_BY_CODE: ReadonlyMap<string, Letter> = new Map(LETTERS.map((l) => [
 
 export function isLetter(ch: string): ch is Letter {
   return ch.length === 1 && ch >= 'A' && ch <= 'Z';
+}
+
+const CHAR_BY_CODE: ReadonlyMap<string, Char> = new Map(CHARS.map((c) => [CODES[c], c]));
+const CHAR_SET: ReadonlySet<string> = new Set(CHARS);
+
+/** Every code that some character starts with: the keying tree, which goes past the card. */
+const PREFIXES: ReadonlySet<string> = new Set(
+  CHARS.flatMap((c) => Array.from(CODES[c], (_, i) => CODES[c].slice(0, i + 1))),
+);
+
+export function isChar(ch: string): ch is Char {
+  return CHAR_SET.has(ch);
+}
+
+/** The character a complete code stands for, or null (no such code, or only part of one). */
+export function charAt(code: string): Char | null {
+  return CHAR_BY_CODE.get(code) ?? null;
+}
+
+/**
+ * The next step when keying: like childOf, but it may go past the card's
+ * edge, as long as it still leads to a digit or punctuation mark.
+ */
+export function nextCode(code: string, signal: Signal): string | null {
+  const next = code + signal;
+  return PREFIXES.has(next) ? next : null;
+}
+
+/** Is this code on the card's tree (a letter, or the antenna)? */
+export function onCard(code: string): boolean {
+  return code === ROOT || LETTER_BY_CODE.has(code);
 }
 
 export function letterAt(code: string): Letter | null {
@@ -108,6 +179,11 @@ export function branchOf(code: string): Branch | null {
   }
 }
 
+/** A character's colour family: letters take their branch, digits and punctuation have none. */
+export function charBranch(ch: string): Branch | null {
+  return isLetter(ch) ? branchOf(MORSE[ch]) : null;
+}
+
 export interface TreeEdge {
   parent: string;
   child: string;
@@ -123,6 +199,17 @@ export const TREE_EDGES: readonly TreeEdge[] = LETTERS.map((l) => MORSE[l])
     signal: code.endsWith('.') ? '.' : '-',
   }));
 
+/**
+ * Uppercase text keeping every character Morse has (letters, digits,
+ * punctuation) and single spaces. Anything else becomes a gap.
+ */
+export function cleanText(input: string): string {
+  return Array.from(input.toUpperCase(), (ch) => (isChar(ch) ? ch : ' '))
+    .join('')
+    .replace(/ +/g, ' ')
+    .trim();
+}
+
 /** Uppercase A-Z and single spaces only. Everything else becomes a gap. */
 export function sanitizeText(input: string): string {
   return input
@@ -131,20 +218,19 @@ export function sanitizeText(input: string): string {
     .trim();
 }
 
-/** "HI MOM" -> ".... .. / -- --- --" */
+/** "HI MOM" -> ".... .. / -- --- --". Digits and punctuation are kept too. */
 export function encodeText(text: string): string {
-  return sanitizeText(text)
+  return cleanText(text)
     .split(' ')
     .filter(Boolean)
-    .map((word) =>
-      Array.from(word, (ch) => MORSE[ch as Letter]).join(' '),
-    )
+    .map((word) => Array.from(word, (ch) => CODES[ch as Char]).join(' '))
     .join(' / ');
 }
 
 /**
- * ".... .. / -- --- --" -> "HI MOM". Letters are separated by a space, words
- * by "/" (or two or more spaces). Codes that are not letters decode to "?".
+ * ".... .. / -- --- --" -> "HI MOM". Characters are separated by a space,
+ * words by "/" (or two or more spaces). Unknown codes decode to "?" (which is
+ * also ..--..; a lone "?" in the output means one or the other).
  */
 export function decodeMorse(morse: string): string {
   const normalised = morse
@@ -160,7 +246,7 @@ export function decodeMorse(morse: string): string {
         .trim()
         .split(/\s+/)
         .filter(Boolean)
-        .map((code) => letterAt(code) ?? '?')
+        .map((code) => charAt(code) ?? '?')
         .join(''),
     )
     .filter(Boolean)

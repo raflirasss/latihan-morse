@@ -19,7 +19,7 @@ import {
   type ClassifierState,
   type Step,
 } from '../core/classifier';
-import { pathTo, type Letter } from '../core/morse';
+import { pathTo, type Char } from '../core/morse';
 import { recordKeyed } from '../core/stats';
 import { createKeyer } from '../input/keyer';
 import { getSettings, updateStats } from '../storage/store';
@@ -33,7 +33,7 @@ export interface KeyingHandlers {
   onDown?(down: boolean): void;
   /** Signals locked in so far for the unfinished letter ("" when there are none). */
   onPending?(code: string): void;
-  onLetter?(letter: Letter, code: string): void;
+  onLetter?(letter: Char, code: string): void;
   onSpace?(): void;
   /** The tree has no such branch. */
   onInvalid?(): void;
@@ -68,8 +68,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   function handle(e: ClassifierEvent, before: ClassifierState, t: number): void {
     switch (e.type) {
       case 'down':
-        // A preview one signal deep means this press starts a new letter.
-        if (e.preview.length === 1) letterStart = t;
+        if (e.fresh) letterStart = t;
         linger = null;
         // Nothing new lights yet. Lighting the dit branch here and then jumping
         // to the dah branch at the threshold made every dah flicker through a

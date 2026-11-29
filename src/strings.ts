@@ -42,6 +42,8 @@ export const S = {
     helpLabel: 'Play HELP, the way the card keys it',
     stopLabel: 'Stop playing HELP',
     labels: 'Letters',
+    symbols: 'Numbers & signs',
+    symbolsHint: 'They run past the edge of the card: keep keying after the fourth signal. What you have keyed so far lights up here.',
     hintMouse:
       'The whole card is a key. Right-click sends the letter at once; right-click again for a space. Rather use the keyboard? Switch in Settings.',
     hintTouch:
@@ -70,10 +72,10 @@ export const S = {
   },
   drill: {
     listenTitle: 'Listen',
-    listenAsk: 'Which letter was that?',
-    listenHint: 'Tap the letter, type it, or key it back on the card.',
+    listenAsk: 'What was that?',
+    listenHint: 'Tap the answer, type it, or key it back on the card.',
     sendTitle: 'Send',
-    sendAsk: 'Key this letter on the card',
+    sendAsk: 'Key this on the card',
     hear: 'Hear it again',
     showMe: 'Show me',
     choices: 'Letters',
@@ -110,6 +112,10 @@ export const S = {
     newLetters: 'New letters',
     introFirst: 'Two letters to start: E is one dit, T is one dah. They hang right off the antenna.',
     intro: (letters: string, parents: string) => `New: ${letters}. They grow out of ${parents}, one signal further down.`,
+    introNumbers: (chars: string) =>
+      `New: ${chars}. Every number is five signals, so the path runs off the edge of the card. Count the dits: 1 has one, 2 has two, and so on.`,
+    introSigns: (chars: string) =>
+      `New: ${chars}. Punctuation is five or six signals long, past the edge of the card. Learn each one as a little tune.`,
     introGo: 'Fill the bar to pass each step: a right answer adds one, a miss takes one back.',
     messageTitle: 'One last thing',
     messageLead: 'A secret message, using only letters you know. Read it to open the next branch.',
@@ -203,6 +209,7 @@ export const S = {
     slowest: 'Slowest to key',
     notEnough: 'Not enough data yet. Three tries per letter and it shows up here.',
     all: 'Every letter',
+    extra: 'Numbers & signs',
     heard: (right: number, total: number) => `Heard right ${right} of the last ${total}`,
     keyed: (wpm: number, n: number) => `Keyed at about ${wpm} WPM (last ${n})`,
     notHeard: 'Not heard yet',

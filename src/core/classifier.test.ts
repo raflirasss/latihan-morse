@@ -58,7 +58,7 @@ const letters = (events: ClassifierEvent[]) =>
 describe('dit or dah', () => {
   it('reports the dit child as where an early release would land', () => {
     const { events } = run([['press', 0]]);
-    expect(events).toEqual([{ type: 'down', preview: '.' }]);
+    expect(events).toEqual([{ type: 'down', preview: '.', fresh: true }]);
   });
 
   it('locks a short press in as a dit', () => {
@@ -70,7 +70,7 @@ describe('dit or dah', () => {
   it('swaps to the dah child once the press crosses the threshold', () => {
     const { events } = run([['press', 0], ['tick', 199], ['tick', 200], ['tick', 260], ['release', 340]]);
     expect(events).toEqual([
-      { type: 'down', preview: '.' },
+      { type: 'down', preview: '.', fresh: true },
       { type: 'swap', from: '.', preview: '-' },
       { type: 'signal', signal: '-', code: '-' },
     ]);
@@ -144,7 +144,7 @@ describe('letters', () => {
     const { events } = run([...actions, ['press', end + 600]]);
     expect(events.slice(-2)).toEqual([
       { type: 'letter', letter: 'E', code: '.' },
-      { type: 'down', preview: '.' },
+      { type: 'down', preview: '.', fresh: true },
     ]);
   });
 
@@ -214,10 +214,11 @@ describe('words', () => {
 });
 
 describe('invalid paths', () => {
-  it('rejects a fifth signal as soon as the key goes down', () => {
-    const { actions, end } = key('....');
+  it('rejects a signal at the end of every path as soon as the key goes down', () => {
+    // Nothing is longer than C (-.-.): no character starts -.-. + anything.
+    const { actions, end } = key(MORSE.C);
     const { events, state } = run([...actions, ['press', end + 150]]);
-    expect(events.at(-1)).toEqual({ type: 'invalid', at: '....' });
+    expect(events.at(-1)).toEqual({ type: 'invalid', at: '-.-.' });
     expect(state.code).toBe('');
 
     const after = run([['release', end + 250], ['tick', end + 900]], state);
@@ -225,34 +226,57 @@ describe('invalid paths', () => {
     expect(after.state.code).toBe('');
   });
 
-  it('rejects any signal after O', () => {
-    const { actions, end } = key('---');
-    expect(run([...actions, ['press', end + 100]]).events.at(-1)).toEqual({ type: 'invalid', at: '---' });
-  });
-
-  it('rejects a dah where the tree only continues with a dit', () => {
-    for (const code of [MORSE.U, MORSE.R]) {
+  it('rejects any signal after 0, 5 or the longest punctuation', () => {
+    for (const code of ['-----', '.....', '.-.-.-']) {
       const { actions, end } = key(code);
-      const start = end + 100;
-      const { events, state } = run([...actions, ['press', start], ['tick', start + 200]]);
-      expect(types(events).slice(-2)).toEqual(['down', 'invalid']);
-      expect(state.code).toBe('');
-      // Releasing the rejected press keys nothing.
-      expect(run([['release', start + 400]], state).events).toEqual([]);
+      expect(run([...actions, ['press', end + 100]]).events.at(-1)).toEqual({ type: 'invalid', at: code });
     }
   });
 
-  it('still allows the dit after U and R', () => {
-    const { actions, end } = key('..-.');
-    expect(letters(run([...actions, ['tick', end + 600]]).events)).toBe('F');
+  it('rejects a dah where only a dit can follow (after X)', () => {
+    const { actions, end } = key(MORSE.X);
+    const start = end + 100;
+    const { events, state } = run([...actions, ['press', start], ['tick', start + 200]]);
+    expect(types(events).slice(-2)).toEqual(['down', 'invalid']);
+    expect(state.code).toBe('');
+    // Releasing the rejected press keys nothing.
+    expect(run([['release', start + 400]], state).events).toEqual([]);
+  });
+
+  it('rejects a dit released where only a dah can follow (after L)', () => {
+    const { actions, end } = key(MORSE.L);
+    const { events, state } = run([...actions, ['press', end + 100], ['release', end + 160]]);
+    expect(events.filter((e) => e.type === 'down').at(-1)).toMatchObject({ preview: null, fresh: false });
+    expect(events.at(-1)).toEqual({ type: 'invalid', at: '.-..' });
+    expect(state.code).toBe('');
+  });
+
+  it('rejects stopping part-way, on a code that is not a character', () => {
+    // ..-- is on the way to 2 and ?, but is nothing on its own.
+    const { actions, end } = key('..--');
+    const { events } = run([...actions, ['tick', end + 600]]);
+    expect(events.at(-1)).toEqual({ type: 'invalid', at: '..--' });
+    expect(letters(events)).toBe('');
+  });
+
+  it('goes past the card to digits and punctuation', () => {
+    for (const [ch, code] of [['5', '.....'], ['0', '-----'], ['2', '..---'], ['?', '..--..'], ['/', '-..-.']]) {
+      const { actions, end } = key(code!);
+      expect(letters(run([...actions, ['tick', end + 600]]).events)).toBe(ch);
+    }
+  });
+
+  it('allows the dah after U and R now (towards 2, ? and +)', () => {
+    const { actions, end } = key('.-.-.');
+    expect(letters(run([...actions, ['tick', end + 600]]).events)).toBe('+');
   });
 
   it('recovers cleanly: the next letter works and the word still gets its space', () => {
-    const h = key('....');
-    const bad: Action[] = [['press', h.end + 100], ['release', h.end + 150]]; // fifth signal, H is lost
-    const e = key('.', h.end + 400);
+    const c = key(MORSE.C);
+    const bad: Action[] = [['press', c.end + 100], ['release', c.end + 150]]; // past the end, C is lost
+    const e = key('.', c.end + 400);
     const i = key('..', e.end + 700);
-    const { events } = run([...h.actions, ...bad, ...e.actions, ...i.actions, ['tick', i.end + 1400]]);
+    const { events } = run([...c.actions, ...bad, ...e.actions, ...i.actions, ['tick', i.end + 1400]]);
     expect(types(events)).toContain('invalid');
     expect(letters(events)).toBe('EI ');
   });
@@ -262,7 +286,7 @@ describe('cancel', () => {
   it('drops the press without keying anything', () => {
     const { events, state } = run([['press', 0], ['cancel', 90]]);
     expect(events).toEqual([
-      { type: 'down', preview: '.' },
+      { type: 'down', preview: '.', fresh: true },
       { type: 'abort', preview: '.' },
     ]);
     expect(state.code).toBe('');
