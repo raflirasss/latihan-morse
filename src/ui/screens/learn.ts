@@ -155,6 +155,14 @@ function hub(root: HTMLElement): () => void {
           progress.challengeBest > 0 ? h('p', { class: 'readout' }, T.challengeBest(progress.challengeBest)) : null,
           h('a', { class: 'btn', href: '#/challenge' }, T.challengeGo),
         ),
+        h(
+          'section',
+          { class: 'panel' },
+          h('h2', { class: 'panel__title' }, T.speedTitle),
+          h('p', { class: 'panel__lead' }, T.speedLead),
+          progress.speedBest10 > 0 ? h('p', { class: 'readout' }, T.speedBest((progress.speedBest10 / 10).toFixed(1))) : null,
+          h('a', { class: 'btn', href: '#/speed' }, T.speedGo),
+        ),
       ),
     ),
   );

@@ -37,6 +37,8 @@ export interface ProgressSave {
   challengePlayed: number;
   /** The "new here?" card on Play has been dismissed or used. */
   introDone: boolean;
+  /** Keying speed test: best net WPM, in tenths (so it stays an integer). */
+  speedBest10: number;
 }
 
 export interface SaveFile {
@@ -53,6 +55,7 @@ export const EMPTY_PROGRESS: ProgressSave = {
   challengeBest: 0,
   challengePlayed: 0,
   introDone: false,
+  speedBest10: 0,
 };
 
 export function sanitizeProgress(raw: unknown): ProgressSave {
@@ -64,6 +67,7 @@ export function sanitizeProgress(raw: unknown): ProgressSave {
     challengeBest: int(r.challengeBest) ?? 0,
     challengePlayed: int(r.challengePlayed) ?? 0,
     introDone: r.introDone === true,
+    speedBest10: int(r.speedBest10) ?? 0,
   };
 }
 

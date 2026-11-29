@@ -28,12 +28,13 @@ import type { TreeView } from './tree/tree';
 
 export interface KeyingHandlers {
   /** The key is about to go down. A good moment to stop anything else that is playing. */
-  onPress?(): void;
+  onPress?(t: number): void;
   /** The physical key changed state, valid press or not. */
   onDown?(down: boolean): void;
   /** Signals locked in so far for the unfinished letter ("" when there are none). */
   onPending?(code: string): void;
-  onLetter?(letter: Char, code: string): void;
+  /** A character is done. `releasedAt`: when its last signal was released. */
+  onLetter?(letter: Char, code: string, releasedAt: number): void;
   onSpace?(): void;
   /** The tree has no such branch. */
   onInvalid?(): void;
@@ -116,7 +117,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
         }
         letterStart = null;
         on.onPending?.('');
-        on.onLetter?.(e.letter, e.code);
+        on.onLetter?.(e.letter, e.code, before.lastReleaseAt ?? t);
         break;
       }
       case 'space':
@@ -154,7 +155,7 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   const keyer = createKeyer({
     allows: (source) => getSettings().keyWith === source,
     onPress(t) {
-      on.onPress?.();
+      on.onPress?.(t);
       on.onDown?.(true);
       run((s, cfg) => press(s, t, cfg), t);
     },

@@ -27,6 +27,7 @@ import { learnScreen } from './ui/screens/learn';
 import { messageScreen } from './ui/screens/message';
 import { playScreen } from './ui/screens/play';
 import { settingsScreen } from './ui/screens/settings';
+import { speedScreen } from './ui/screens/speed';
 import { statsScreen } from './ui/screens/stats';
 import { translateScreen } from './ui/screens/translate';
 
@@ -46,6 +47,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
   translate: { screen: translateScreen, title: S.translate.title, nav: S.nav.translate },
   stats: { screen: statsScreen, title: S.stats.title, nav: S.nav.stats },
   challenge: { screen: challengeScreen, title: S.challenge.title, nav: S.nav.learn, under: 'learn' },
+  speed: { screen: speedScreen, title: S.speed.title, nav: S.nav.learn, under: 'learn' },
   settings: { screen: settingsScreen, title: S.settings.title, nav: S.nav.settings },
 };
 

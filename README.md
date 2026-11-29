@@ -44,6 +44,15 @@ src/
 The classifier never reads the clock. It is handed timestamps, so its tests run
 on made-up timelines.
 
+## Keying speed test
+
+The other way round from Challenge: five words to *key*, as fast and as
+cleanly as you can (Learn > Keying speed test). The clock runs from your first
+press to your last release, and speed is counted the standard way (PARIS, 50
+units a word). You get raw WPM, accuracy, and net WPM (raw x accuracy), which
+is what goes on the record. A word moves on the moment it has all its
+letters, so right-click / two-finger send makes it as fast as your hand.
+
 ## Numbers and punctuation
 
 Digits (five signals) and 13 common punctuation marks (five or six) are keyed

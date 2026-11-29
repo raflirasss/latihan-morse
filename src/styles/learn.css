@@ -378,3 +378,24 @@
 .hud.is-hurry .hud__item:first-child .hud__value {
   color: #b3002d; /* error red, darkened for 4.5:1 text contrast */
 }
+
+/* Keying speed test */
+
+.speed__word .slot {
+  width: 48px;
+  height: 54px;
+  font-size: 26px;
+}
+
+/* A letter still to key: the target shown faintly. */
+.speed__word .slot--typed {
+  color: var(--ink-soft);
+  border-style: dashed;
+}
+
+.speed__net {
+  font-family: var(--mono);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+}
