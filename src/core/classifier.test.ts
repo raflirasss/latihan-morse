@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cancel,
   commit,
+  keySignal,
   initialState,
   isIdle,
   press,
@@ -361,5 +362,32 @@ describe('commit (send it now)', () => {
     // The letter is long overdue; commit then only has the word left to end.
     const { events } = run([...actions, ['commit', end + 900]]);
     expect(letters(events)).toBe('E ');
+  });
+});
+
+describe('keySignal (paddle elements)', () => {
+  const paddleCfg = { dotDashThreshold: 200, letterCommit: 200, wordCommit: 500 };
+
+  it('steps along the tree and commits after the silence that follows the element', () => {
+    let state = initialState();
+    const events: ClassifierEvent[] = [];
+    for (const [signal, start] of [['.', 0], ['-', 200]] as const) {
+      const step = keySignal(state, signal, start, start + (signal === '.' ? 100 : 300), paddleCfg);
+      state = step.state;
+      events.push(...step.events);
+    }
+    // Still sounding / just ended: no commit yet.
+    expect(tick(state, 600, paddleCfg).events).toEqual([]);
+    const done = tick(state, 700, paddleCfg);
+    expect(done.events).toEqual([{ type: 'letter', letter: 'A', code: '.-' }]);
+    expect(events.map((e) => e.type)).toEqual(['signal', 'signal']);
+  });
+
+  it('rejects a paddle element past the end of every path', () => {
+    let state = initialState();
+    for (const [signal, start] of [['-', 0], ['.', 200], ['-', 400], ['.', 600]] as const) {
+      state = keySignal(state, signal, start, start + 100, paddleCfg).state;
+    }
+    expect(keySignal(state, '.', 800, 900, paddleCfg).events).toEqual([{ type: 'invalid', at: '-.-.' }]);
   });
 });

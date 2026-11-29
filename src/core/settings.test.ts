@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, LIMITS, learnTiming, sanitizeSettings } from './settings';
+import { DEFAULT_SETTINGS, LIMITS, learnTiming, paddleConfig, sanitizeSettings } from './settings';
 import { playbackFromWpm } from './timing';
 
 describe('sanitizeSettings', () => {
@@ -84,5 +84,20 @@ describe('learnTiming', () => {
   it('defaults to 18 WPM letters and keeps the setting in range', () => {
     expect(DEFAULT_SETTINGS.learnWpm).toBe(18);
     expect(sanitizeSettings({ learnWpm: 99 }).learnWpm).toBe(LIMITS.learnWpm.max);
+  });
+});
+
+describe('paddle settings', () => {
+  it('defaults to a straight key, and a 15 WPM paddle', () => {
+    expect(DEFAULT_SETTINGS.keyStyle).toBe('straight');
+    expect(sanitizeSettings({ keyStyle: 'paddle' }).keyStyle).toBe('paddle');
+    expect(sanitizeSettings({ keyStyle: 'bug' }).keyStyle).toBe('straight');
+  });
+
+  it('times the keyer from its speed', () => {
+    const c = paddleConfig(sanitizeSettings({ paddleWpm: 20 }));
+    expect(c.unit).toBe(60);
+    expect(c.letterCommit).toBe(120);
+    expect(c.wordCommit).toBe(300);
   });
 });

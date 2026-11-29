@@ -183,6 +183,30 @@ export function commit(s: ClassifierState, t: number, cfg: ClassifierConfig): St
   return { state: settled, events };
 }
 
+/**
+ * A signal whose kind is already known: an element sent by a paddle keyer
+ * (core/iambic), from `start` to `end`. It steps along the tree like a
+ * press-and-release would, and the silence that commits the character is
+ * counted from `end`.
+ */
+export function keySignal(
+  s: ClassifierState,
+  signal: Signal,
+  start: number,
+  end: number,
+  cfg: ClassifierConfig,
+): Step {
+  const events: ClassifierEvent[] = [];
+  const settled = settle(s, start, cfg, events);
+  const code = nextCode(settled.code, signal);
+  if (code === null) {
+    events.push({ type: 'invalid', at: settled.code });
+    return { state: { ...settled, code: ROOT, lastReleaseAt: end }, events };
+  }
+  events.push({ type: 'signal', signal, code });
+  return { state: { ...settled, code, lastReleaseAt: end }, events };
+}
+
 /** Drop the press in progress without keying anything. */
 export function cancel(s: ClassifierState, t: number): Step {
   if (s.pressedAt === null) return { state: s, events: [] };

@@ -13,6 +13,14 @@ import { DEFAULT_TIMING, playbackFromWpm, type PlaybackTiming } from './timing';
  */
 export type KeyWith = 'mouse' | 'keyboard';
 
+/**
+ * How the key behaves.
+ * - straight: one key; how long you hold it decides dit or dah.
+ * - paddle: an iambic keyer; one side sends dits, the other dahs, timed by
+ *   the machine at `paddleWpm`. Hold to repeat, squeeze both to alternate.
+ */
+export type KeyStyle = 'straight' | 'paddle';
+
 export interface Settings {
   toneHz: number;
   /** 0-100. */
@@ -39,6 +47,8 @@ export interface Settings {
   /** Buzz on each press, on phones that can. */
   vibrate: boolean;
   keyWith: KeyWith;
+  keyStyle: KeyStyle;
+  paddleWpm: number;
 }
 
 export const LIMITS = {
@@ -47,6 +57,7 @@ export const LIMITS = {
   wpm: { min: 5, max: 30, step: 1 },
   overallWpm: { min: 3, max: 30, step: 1 },
   learnWpm: { min: 10, max: 30, step: 1 },
+  paddleWpm: { min: 8, max: 40, step: 1 },
   dotDashThreshold: { min: 80, max: 600, step: 10 },
   letterCommit: { min: 300, max: 2000, step: 50 },
   wordCommit: { min: 600, max: 4000, step: 50 },
@@ -74,6 +85,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   uiSounds: true,
   vibrate: true,
   keyWith: 'mouse',
+  keyStyle: 'straight',
+  paddleWpm: 15,
 };
 
 function num(value: unknown, key: NumericSetting): number {
@@ -109,6 +122,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     uiSounds: bool(r.uiSounds, d.uiSounds),
     vibrate: bool(r.vibrate, d.vibrate),
     keyWith: r.keyWith === 'keyboard' || r.keyWith === 'mouse' ? r.keyWith : d.keyWith,
+    keyStyle: r.keyStyle === 'paddle' || r.keyStyle === 'straight' ? r.keyStyle : d.keyStyle,
+    paddleWpm: num(r.paddleWpm, 'paddleWpm'),
   };
 }
 
@@ -124,4 +139,14 @@ export function playbackTiming(s: Settings, wpm: number = s.wpm): PlaybackTiming
 export function learnTiming(s: Settings): PlaybackTiming {
   const charWpm = Math.max(s.learnWpm, s.wpm);
   return playbackFromWpm(charWpm, s.wpm);
+}
+
+/**
+ * Timing for the paddle keyer. Its elements are machine-exact, so a short
+ * silence can safely end a character: two units after the last element, and
+ * five for a word.
+ */
+export function paddleConfig(s: Settings): { unit: number; letterCommit: number; wordCommit: number; dotDashThreshold: number } {
+  const unit = 1200 / s.paddleWpm;
+  return { unit, letterCommit: 2 * unit, wordCommit: 5 * unit, dotDashThreshold: s.dotDashThreshold };
 }

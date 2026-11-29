@@ -249,12 +249,16 @@ export const playScreen: Screen = (root) => {
    */
   const showKeyWith = (mode: 'mouse' | 'keyboard') => {
     const touch = isTouchFirst();
-    hint.textContent = touch ? S.play.hintTouch : mode === 'mouse' ? S.play.hintMouse : S.play.hintKeyboard;
-    keyBtn.querySelector('.btn__small')!.textContent = touch
-      ? S.play.keyHintTouch
-      : mode === 'mouse'
-        ? S.play.keyHintMouse
-        : S.play.keyHintKeyboard;
+    const paddle = getSettings().keyStyle === 'paddle';
+    const pick = (t: string, m: string, k: string) => (touch ? t : mode === 'mouse' ? m : k);
+    hint.textContent = paddle
+      ? pick(S.play.hintPaddleTouch, S.play.hintPaddleMouse, S.play.hintPaddleKeyboard)
+      : pick(S.play.hintTouch, S.play.hintMouse, S.play.hintKeyboard);
+    keyBtn.querySelector('.btn__small')!.textContent = paddle
+      ? pick(S.play.keyHintPaddleTouch, S.play.keyHintPaddleMouse, S.play.keyHintPaddleKeyboard)
+      : pick(S.play.keyHintTouch, S.play.keyHintMouse, S.play.keyHintKeyboard);
+    keyBtn.querySelector('.btn__big')!.textContent = paddle ? S.play.keyPaddle : S.play.key;
+    keyBtn.classList.toggle('is-paddle', paddle);
   };
   showKeyWith(getSettings().keyWith);
   const offDevice = onDeviceChange(() => showKeyWith(getSettings().keyWith));

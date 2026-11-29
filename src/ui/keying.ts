@@ -1,16 +1,21 @@
 /**
  * A keying session: the keyer, the classifier, the sidetone and a tree, wired
  * together. A screen that wants live keying creates one of these and listens
- * for letters. All the rules live in core/classifier; this module only turns
- * its events into light, sound and vibration.
+ * for letters. All the rules live in core/classifier (and core/iambic for the
+ * paddle); this module only turns their events into light, sound and vibration.
+ *
+ * Two key styles (Settings): a straight key, where the length of each press
+ * decides dit or dah, and an iambic paddle, where a keyer machine sends
+ * perfectly timed elements for as long as a paddle is held.
  */
 
-import { keyDown, keyUp } from '../audio/tone';
+import { hushKey, keyDown, keyUp, scheduleTone } from '../audio/tone';
 import {
   cancel,
   commit,
   initialState,
   isIdle,
+  keySignal,
   press,
   release,
   tick,
@@ -19,7 +24,9 @@ import {
   type ClassifierState,
   type Step,
 } from '../core/classifier';
+import { iambicBusy, iambicInitial, iambicNextAt, iambicPaddle, iambicTick, type IambicStep, type IambicState } from '../core/iambic';
 import { pathTo, type Char } from '../core/morse';
+import { paddleConfig } from '../core/settings';
 import { recordKeyed } from '../core/stats';
 import { createKeyer } from '../input/keyer';
 import { getSettings, updateStats } from '../storage/store';
@@ -58,6 +65,13 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
   let frame = 0;
   /** When the first signal of the letter being keyed went down, for the keying-speed stats. */
   let letterStart: number | null = null;
+  /** The paddle keyer machine, and a timer that wakes it exactly when it is due. */
+  let iambic: IambicState = iambicInitial();
+  let iambicTimer = 0;
+
+  const paddleOn = () => getSettings().keyStyle === 'paddle';
+  /** Commit timing: the straight key's from Settings, the paddle's from its speed. */
+  const config = (): ClassifierConfig => (paddleOn() ? paddleConfig(getSettings()) : getSettings());
 
   const paint = () => tree.setLit(linger ?? pathTo(state.code), preview);
 
@@ -128,17 +142,72 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
 
   function run(step: (s: ClassifierState, cfg: ClassifierConfig) => Step, t: number): void {
     const before = state;
-    const result = step(before, getSettings());
+    const result = step(before, config());
     state = result.state;
     for (const event of result.events) handle(event, before, t);
     paint();
     schedule();
   }
 
+  // ---- Paddle -------------------------------------------------------------------
+
+  /** Feed the paddle machine and act on what it sends. */
+  function paddleStep(step: (s: IambicState, unit: number) => IambicStep): void {
+    const { unit } = paddleConfig(getSettings());
+    const result = step(iambic, unit);
+    iambic = result.state;
+    for (const ev of result.events) {
+      if (ev.type === 'start') {
+        // The element's kind is known from the start, so it lights at once.
+        on.onPress?.(ev.at);
+        on.onDown?.(true);
+        scheduleTone(ev.at, ev.end);
+        tree.setLive(true);
+        buzz(6);
+        const before = state;
+        const keyed = keySignal(before, ev.signal, ev.at, ev.end, config());
+        state = keyed.state;
+        for (const e of keyed.events) {
+          if (e.type === 'signal') {
+            linger = null;
+            preview = e.code; // shown pressed in while it sounds
+            on.onPending?.(e.code);
+          } else {
+            handle(e, before, ev.at);
+          }
+        }
+        paint();
+      } else {
+        on.onDown?.(false);
+        tree.setLive(false);
+        if (preview !== null) {
+          const code = preview;
+          preview = null;
+          paint();
+          tree.burst(code);
+        }
+      }
+    }
+    schedule();
+    wakePaddle();
+  }
+
+  /** A timer for the machine's next due moment: tighter than waiting for a frame. */
+  function wakePaddle(): void {
+    window.clearTimeout(iambicTimer);
+    const next = iambicNextAt(iambic);
+    if (next === null) return;
+    iambicTimer = window.setTimeout(
+      () => paddleStep((s, unit) => iambicTick(s, performance.now(), unit)),
+      Math.max(0, next - performance.now()),
+    );
+  }
+
   /** Time-based transitions: the dah swap, letter and word commits, the path clearing. */
   const loop = () => {
     frame = 0;
     const now = performance.now();
+    if (iambicBusy(iambic, now)) paddleStep((s, unit) => iambicTick(s, now, unit));
     run((s, cfg) => tick(s, now, cfg), now);
     if (linger !== null && now >= lingerUntil) {
       linger = null;
@@ -149,7 +218,8 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
 
   /** The loop only runs while something is pending. */
   function schedule(): void {
-    if (frame === 0 && (!isIdle(state) || linger !== null)) frame = requestAnimationFrame(loop);
+    const busy = !isIdle(state) || linger !== null || iambicBusy(iambic, performance.now());
+    if (frame === 0 && busy) frame = requestAnimationFrame(loop);
   }
 
   const keyer = createKeyer({
@@ -172,6 +242,10 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
     onCommit(t) {
       run((s, cfg) => commit(s, t, cfg), t);
     },
+    paddle: paddleOn,
+    onPaddle(side, down, t) {
+      paddleStep((s, unit) => iambicPaddle(s, side, down, t, unit));
+    },
   });
 
   return {
@@ -179,6 +253,9 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
       keyer.addArea(el);
     },
     reset() {
+      iambic = iambicInitial();
+      window.clearTimeout(iambicTimer);
+      hushKey();
       state = initialState();
       preview = null;
       linger = null;
@@ -189,6 +266,8 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
     },
     destroy() {
       keyer.destroy();
+      window.clearTimeout(iambicTimer);
+      hushKey();
       if (frame !== 0) cancelAnimationFrame(frame);
       frame = 0;
       silence();

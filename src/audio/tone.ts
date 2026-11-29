@@ -72,6 +72,36 @@ export function keyDown(): void {
   });
 }
 
+/**
+ * Sound the sidetone from `startMs` to `endMs` (performance.now() times),
+ * scheduled on the audio clock so the element is exactly as long as it should
+ * be, even if this call comes a frame late. Used by the paddle keyer.
+ */
+export function scheduleTone(startMs: number, endMs: number): void {
+  if (!gestureSeen()) return;
+  const r = toneRig();
+  if (!r) return;
+  if (!audioRunning()) {
+    void unlockAudio();
+    return;
+  }
+  const now = performance.now();
+  const at = r.ctx.currentTime;
+  const on = at + Math.max(0, (startMs - now) / 1000);
+  const off = Math.max(on + 0.005, at + (endMs - now) / 1000);
+  r.key.gain.setTargetAtTime(1, on, RAMP);
+  r.key.gain.setTargetAtTime(0, off, RAMP);
+}
+
+/** Silence the sidetone now and drop anything scheduled on it. */
+export function hushKey(): void {
+  held = false;
+  if (!rig) return;
+  const now = rig.ctx.currentTime;
+  rig.key.gain.cancelScheduledValues(now);
+  rig.key.gain.setTargetAtTime(0, now, RAMP);
+}
+
 export function keyUp(): void {
   held = false;
   if (rig) rig.key.gain.setTargetAtTime(0, rig.ctx.currentTime, RAMP);

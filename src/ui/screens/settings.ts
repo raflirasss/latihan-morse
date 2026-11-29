@@ -138,6 +138,31 @@ export const settingsScreen: Screen = (root) => {
   const vibrateControl = flipControl('vibrate', T.sound.vibrate, T.sound.vibrateHint);
   if (!canVibrate()) vibrateControl.setLocked(T.sound.vibrateNone);
 
+  // Straight key or iambic paddle, and the paddle's speed.
+  const styleHint = h('p', { class: 'field__hint' });
+  const keyStyle = choice({
+    id: 'set-keyStyle',
+    label: T.hand.keyStyle,
+    options: [
+      { value: 'straight', label: T.hand.keyStyleStraight },
+      { value: 'paddle', label: T.hand.keyStylePaddle },
+    ],
+    value: initial.keyStyle,
+    onChange: (value) => setSettings({ keyStyle: value }),
+  });
+  keyStyle.el.append(styleHint);
+  const paddleSpeed = range('paddleWpm', T.hand.paddleWpm, T.wpm, T.hand.paddleWpmHint);
+  syncs.push((s) => {
+    keyStyle.set(s.keyStyle);
+    styleHint.textContent = s.keyStyle === 'paddle' ? T.hand.keyStylePaddleHint : T.hand.keyStyleStraightHint;
+    paddleSpeed.el.hidden = s.keyStyle !== 'paddle';
+    // The paddle times its own dits and dahs: the press-length split does not apply.
+    threshold.el.hidden = s.keyStyle === 'paddle';
+    calibration.el.hidden = s.keyStyle === 'paddle';
+  });
+
+  const threshold = range('dotDashThreshold', T.hand.threshold, T.ms, T.hand.thresholdHint);
+
   const calibration = createCalibration((ms) => setSettings({ dotDashThreshold: ms }));
   const preview = () => void beep();
 
@@ -156,7 +181,9 @@ export const settingsScreen: Screen = (root) => {
         T.hand.title,
         keyWith.el,
         touchNote,
-        range('dotDashThreshold', T.hand.threshold, T.ms, T.hand.thresholdHint).el,
+        keyStyle.el,
+        paddleSpeed.el,
+        threshold.el,
         calibration.el,
         range('letterCommit', T.hand.letterCommit, T.ms, T.hand.letterCommitHint).el,
         range('wordCommit', T.hand.wordCommit, T.ms, T.hand.wordCommitHint).el,

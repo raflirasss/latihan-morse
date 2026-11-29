@@ -79,6 +79,16 @@ without a key. On a phone, **tap with two fingers** to send at once: the
 fingers must land within 120 ms of each other, and a second finger touching
 down while the first already holds a dah is ignored.
 
+**Key style** (same place) switches between a straight key and an **iambic
+paddle**. A paddle has two sides: one sends dits, the other dahs, each timed
+exactly by the keyer at the Paddle speed, with one unit between elements.
+Hold a side to repeat it, squeeze both to alternate, and a side tapped while
+another element sounds is remembered. Mouse: left / right button. Keyboard:
+`[` or ← for dits, `]` or → for dahs. Touch: the left / right half of the
+card. With a paddle, a character ends after two units of silence and a word
+after five. The keyer is `core/iambic.ts` (pure, tested); element lengths are
+scheduled on the audio clock.
+
 Without any of these, the letter commits by itself after the letter pause
 (600 ms by default), and a space follows after the word pause.
 

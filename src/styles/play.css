@@ -122,6 +122,15 @@
   line-height: 1.1;
 }
 
+/* Paddle mode: the key is two paddles, split down the middle. */
+.btn--key.is-paddle {
+  background: linear-gradient(to right, var(--branch-i) 0 50%, var(--branch-a) 50% 100%);
+}
+
+.btn--key.is-paddle .btn__big {
+  letter-spacing: 0.04em;
+}
+
 /* Only on desktop, where the key is tall enough to carry a second line. */
 .btn__small {
   display: none;

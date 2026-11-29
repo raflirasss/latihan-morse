@@ -49,6 +49,16 @@ export const S = {
     hintTouch:
       'The whole card is the key: tap for a dit, hold for a dah. In a hurry? Tap with two fingers to send the letter at once; again for a space.',
     keyHintTouch: 'tap = dit · hold = dah · two fingers = send',
+    keyPaddle: 'DIT · DAH',
+    keyHintPaddleMouse: 'left click = dit · right click = dah',
+    keyHintPaddleKeyboard: '[ or ← = dit · ] or → = dah',
+    keyHintPaddleTouch: 'left half = dit · right half = dah',
+    hintPaddleMouse:
+      'Paddle mode: left click is the dit paddle, right click the dah paddle. Hold one to repeat, hold both to alternate.',
+    hintPaddleKeyboard:
+      'Paddle mode: [ or ← is the dit paddle, ] or → the dah paddle. Hold one to repeat, hold both to alternate.',
+    hintPaddleTouch:
+      'Paddle mode: the left half of the card is the dit paddle, the right half the dah paddle. Hold to repeat, use both thumbs to alternate.',
     hintKeyboard:
       'Space or Enter is the key. → sends the letter at once; again for a space. The mouse is free for clicking around.',
   },
@@ -331,6 +341,14 @@ export const S = {
       keyWithMouseHint: 'Click the card or the KEY button. Right-click sends the letter at once. Space and Enter work as usual.',
       keyWithKeyboardHint: 'Space or Enter is the key, → sends the letter at once. Clicks no longer key, so the mouse is free.',
       keyWithTouch: 'Touch screens always key, whichever you pick.',
+      keyStyle: 'Key style',
+      keyStyleStraight: 'Straight key',
+      keyStylePaddle: 'Iambic paddle',
+      keyStyleStraightHint: 'One key. A short press is a dit, a long one a dah.',
+      keyStylePaddleHint:
+        'Two paddles: one sends dits, the other dahs, perfectly timed. Hold to repeat, squeeze both to alternate. Mouse: left / right button. Keyboard: [ / ] or ← / →. Phone: left / right half of the card.',
+      paddleWpm: 'Paddle speed',
+      paddleWpmHint: 'How fast the paddle sends its dits and dahs.',
       keyWithOnTouch:
         'On a touch screen the card is always the key: tap for a dit, hold for a dah, tap with two fingers to send at once.',
       threshold: 'Dit or dah',

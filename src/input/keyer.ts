@@ -19,6 +19,10 @@ export interface KeyerHandlers {
    * applies at once. Touch is never asked: it always keys. Default: yes.
    */
   allows?(source: 'keyboard' | 'mouse'): boolean;
+  /** Is the key a paddle right now? Asked on every press. Default: no. */
+  paddle?(): boolean;
+  /** A paddle went down or up: '.' is the dit side, '-' the dah side. */
+  onPaddle?(paddle: '.' | '-', down: boolean, t: number): void;
 }
 
 export interface Keyer {
@@ -32,6 +36,13 @@ const OWN_KEYS = 'input, textarea, select, button, a[href], [role="switch"], [co
 const KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
 /** Sends the letter (or ends the word) without waiting for the pause. */
 const COMMIT_KEYS = new Set(['ArrowRight']);
+/** Paddle keys: left bracket or left arrow is the dit side, right the dah side. */
+const PADDLE_KEYS: ReadonlyMap<string, '.' | '-'> = new Map([
+  ['BracketLeft', '.'],
+  ['ArrowLeft', '.'],
+  ['BracketRight', '-'],
+  ['ArrowRight', '-'],
+]);
 
 /**
  * Two fingers landing this close together are one gesture ("send"), not two
@@ -67,6 +78,24 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
   const touches = new Map<string, number>();
   /** Fingers that made up a two-finger tap: their lifting means nothing. */
   const gesture = new Set<string>();
+  /** Paddle sides held, by source. */
+  const paddles = new Map<string, '.' | '-'>();
+  const paddleMode = () => handlers.paddle?.() ?? false;
+
+  const paddleDown = (id: string, side: '.' | '-', t: number) => {
+    if (paddles.has(id)) return;
+    paddles.set(id, side);
+    handlers.onPaddle?.(side, true, t);
+  };
+  /** True if this source was holding a paddle (and now is not). */
+  const paddleUp = (id: string, t: number): boolean => {
+    const side = paddles.get(id);
+    if (side === undefined) return false;
+    paddles.delete(id);
+    // Another source may still hold the same side (a key and the mouse, say).
+    if (![...paddles.values()].includes(side)) handlers.onPaddle?.(side, false, t);
+    return true;
+  };
 
   const down = (id: string, t: number) => {
     if (sources.has(id)) return;
@@ -84,6 +113,7 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
   const dropAll = () => {
     touches.clear();
     gesture.clear();
+    for (const id of [...paddles.keys()]) paddleUp(id, performance.now());
     if (sources.size === 0) return;
     sources.clear();
     handlers.onCancel(performance.now());
@@ -104,6 +134,20 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
     listen(window, 'keydown', (e) => {
       // Not keying with the keyboard: Space, Enter and the arrows keep their usual jobs.
       if (!allowed('keyboard')) return;
+      if (paddleMode()) {
+        const side = PADDLE_KEYS.get(e.code);
+        if (side === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+        const id = `key:${e.code}`;
+        if (e.repeat) {
+          if (paddles.has(id)) e.preventDefault();
+          return;
+        }
+        const el = e.target instanceof Element ? e.target : null;
+        if (el?.closest('input, textarea, select, [contenteditable]')) return;
+        e.preventDefault();
+        paddleDown(id, side, stamp(e));
+        return;
+      }
       if (handlers.onCommit && COMMIT_KEYS.has(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         // Arrow keys move the caret in text fields and sliders; leave those alone.
         const el = e.target instanceof Element ? e.target : null;
@@ -124,6 +168,10 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
       down(id, stamp(e));
     }),
     listen(window, 'keyup', (e) => {
+      if (paddleUp(`key:${e.code}`, stamp(e))) {
+        e.preventDefault();
+        return;
+      }
       if (!KEYS.has(e.code)) return;
       const id = `key:${e.code}`;
       if (sources.has(id)) e.preventDefault();
@@ -151,6 +199,26 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
       listen(el, 'pointerdown', (e) => {
         // Not keying with the mouse: clicks on the card do nothing special.
         if (e.pointerType === 'mouse' && !allowed('mouse')) return;
+        if (e.target instanceof Element && e.target.closest('[data-no-key]')) return;
+        if (paddleMode()) {
+          // Mouse: left button is the dit paddle, right button the dah paddle.
+          // Touch: the left half of the area is the dit paddle, the right half the dah.
+          let side: '.' | '-' | null = null;
+          if (e.pointerType === 'mouse') side = e.button === 0 ? '.' : e.button === 2 ? '-' : null;
+          else {
+            const box = el.getBoundingClientRect();
+            side = e.clientX < box.left + box.width / 2 ? '.' : '-';
+          }
+          if (side === null) return;
+          e.preventDefault();
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {
+            // Already gone; the up still arrives or does not matter.
+          }
+          paddleDown(id(e), side, stamp(e));
+          return;
+        }
         if (e.pointerType === 'mouse' && e.button === 2) {
           // Right-click: send what is keyed so far, now.
           e.preventDefault();
@@ -182,15 +250,18 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
         down(id(e), stamp(e));
       }),
       listen(el, 'pointerup', (e) => {
+        if (paddleUp(id(e), stamp(e))) return;
         if (settleGesture(id(e))) return;
         up(id(e), stamp(e));
       }),
       listen(el, 'pointercancel', (e) => {
+        if (paddleUp(id(e), stamp(e))) return;
         if (settleGesture(id(e))) return;
         drop(id(e), stamp(e));
       }),
       // Safety net: capture lost without an up (element removed, browser quirk).
       listen(el, 'lostpointercapture', (e) => {
+        if (paddleUp(id(e), stamp(e))) return;
         if (settleGesture(id(e))) return;
         up(id(e), stamp(e));
       }),
