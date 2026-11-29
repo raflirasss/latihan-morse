@@ -80,11 +80,21 @@ export const playScreen: Screen = (root) => {
   };
   showPlaying(false);
 
+  /** The HELP demo has put tiles in the strip that need a gap after them. */
+  let demoShown = false;
+
+  /** Close off the demo's tiles so your next letter starts a new word. */
+  function endDemo(): void {
+    playback = null;
+    showPlaying(false);
+    if (demoShown) strip.addSpace();
+    demoShown = false;
+  }
+
   function stopPlayback(): void {
     if (!playback) return;
     playback.stop();
-    playback = null;
-    showPlaying(false);
+    endDemo();
   }
 
   function stopEgg(): void {
@@ -215,11 +225,13 @@ export const playScreen: Screen = (root) => {
     addSpace();
     showPlaying(true);
     playback = playOnTree(tree, buildTimeline('HELP', CLASSIC_PLAYBACK), {
-      letterEnd: (l) => addLetter(l.letter, l.code),
-      done() {
-        playback = null;
-        showPlaying(false);
+      // The demo's letters are the card talking, not you: hollow tiles, and
+      // they stay out of your tape.
+      letterEnd(l) {
+        strip.addLetter(l.letter, tree.rectOf(l.code), true);
+        demoShown = true;
       },
+      done: endDemo,
     });
   }
 

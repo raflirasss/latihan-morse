@@ -6,6 +6,8 @@ export interface SliderControl {
   el: HTMLElement;
   set(value: number): void;
   setDisabled(disabled: boolean): void;
+  /** Move the top of the range (the value is clamped into it). */
+  setMax(max: number): void;
 }
 
 export interface SliderOptions {
@@ -69,12 +71,20 @@ export function slider(o: SliderOptions): SliderControl {
       input.disabled = disabled;
       el.classList.toggle('is-disabled', disabled);
     },
+    setMax(max) {
+      if (o.max === max) return;
+      o.max = max;
+      input.max = String(max);
+      paint(Math.min(input.valueAsNumber, max));
+    },
   };
 }
 
 export interface SwitchControl {
   el: HTMLElement;
   set(on: boolean): void;
+  /** Lock the switch, with a note saying why. */
+  setLocked(note: string | null): void;
 }
 
 export interface SwitchOptions {
@@ -116,13 +126,23 @@ export function toggle(o: SwitchOptions): SwitchControl {
   );
   // Clicking the words flips the switch too, like a real <label> would.
   el.addEventListener('click', (e) => {
+    if (button.disabled) return;
     if (e.target instanceof Node && !button.contains(e.target)) button.click();
   });
+
+  const lockNote = h('p', { class: 'field__hint field__hint--note', hidden: true });
+  el.querySelector('.field__text')!.append(lockNote);
 
   return {
     el,
     set(on) {
       button.setAttribute('aria-checked', String(on));
+    },
+    setLocked(note) {
+      button.disabled = note !== null;
+      el.classList.toggle('is-disabled', note !== null);
+      lockNote.hidden = note === null;
+      lockNote.textContent = note ?? '';
     },
   };
 }

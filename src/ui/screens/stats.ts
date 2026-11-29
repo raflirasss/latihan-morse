@@ -13,9 +13,10 @@ import {
   type StatsData,
 } from '../../core/stats';
 import type { Screen } from '../../router';
-import { getSettings, getStats, onSettings } from '../../storage/store';
+import { getSettings, getStats, onSettings, resetStats } from '../../storage/store';
 import { S } from '../../strings';
 import { createCard } from '../components/card';
+import { confirmButton } from '../components/confirmButton';
 import { h } from '../dom';
 import { createTree } from '../tree/tree';
 
@@ -166,6 +167,18 @@ export const statsScreen: Screen = (root) => {
   tree.setLabels(getSettings().showLabels);
 
   const empty = !hasAnyStats(data);
+  /** What the router calls on leaving. Replaced when the screen redraws itself. */
+  let cleanup = () => {
+    offSettings();
+    forget.destroy();
+  };
+  const forget = confirmButton(T.forget, T.forgetArmed, () => {
+    resetStats();
+    // Draw the screen again from the now-empty stats.
+    cleanup();
+    root.replaceChildren();
+    cleanup = statsScreen(root, []);
+  });
   root.append(
     h(
       'div',
@@ -188,12 +201,11 @@ export const statsScreen: Screen = (root) => {
         h('h2', { class: 'panel__subtitle' }, T.all),
         grid,
         detail,
+        empty ? null : h('div', { class: 'stack stack--tight' }, forget.el, h('p', { class: 'field__hint' }, T.forgetNote)),
       ),
     ),
   );
   paint();
 
-  return () => {
-    offSettings();
-  };
+  return () => cleanup();
 };

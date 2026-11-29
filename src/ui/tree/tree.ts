@@ -20,6 +20,11 @@ export interface TreeView {
   clear(): void;
   /** Celebrate a signal locking in: the node pops and throws a few sparks. */
   burst(code: string): void;
+  /**
+   * How long a dah's bar takes to fill, so it fills for exactly as long as its
+   * tone sounds during playback. Null goes back to the quick default.
+   */
+  setFillTime(code: string, ms: number | null): void;
   /** The antenna is transmitting (a tone is sounding). */
   setLive(on: boolean): void;
   setLabels(show: boolean): void;
@@ -49,8 +54,8 @@ const round = (v: number) => Math.round(v * 10) / 10;
 /** The node's outline shape, centred on the origin: circle for a dit, bar for a dah. */
 function shape(node: NodeBox, cls: string, grow = 0): SVGElement {
   if (node.signal === '.') return svg('circle', { class: cls, r: NODE.ditR + grow });
-  const w = NODE.dahW + grow * 2;
-  const hgt = NODE.dahH + grow * 2;
+  const w = node.width + grow * 2;
+  const hgt = node.height + grow * 2;
   return svg('rect', { class: cls, x: -w / 2, y: -hgt / 2, width: w, height: hgt, rx: NODE.dahRx + grow });
 }
 
@@ -119,8 +124,8 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
     const clipId = `${id}-clip${i}`;
     defs.append(svg('clipPath', { id: clipId }, shape(node, '')));
     // The heat gauge: a rectangle that rises from the bottom of the node.
-    const w = dah ? NODE.dahW : NODE.ditR * 2;
-    const hgt = dah ? NODE.dahH : NODE.ditR * 2;
+    const w = node.width;
+    const hgt = node.height;
     const heat = svg('rect', { class: 'node__heat', x: -w / 2, y: hgt / 2, width: w, height: 0 });
     heatEls.set(node.code, { rect: heat, full: hgt });
     let fill: SVGElement;
@@ -131,10 +136,10 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
         { 'clip-path': `url(#${clipId})` },
         svg('rect', {
           class: 'node__fill',
-          x: -NODE.dahW / 2,
-          y: -NODE.dahH / 2,
-          width: NODE.dahW,
-          height: NODE.dahH,
+          x: -w / 2,
+          y: -hgt / 2,
+          width: w,
+          height: hgt,
         }),
       );
     } else {
@@ -266,6 +271,12 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
     burst,
     setLive: (on) => el.classList.toggle('is-live', on),
     setLabels,
+    setFillTime(code, ms) {
+      const g = nodeEls.get(code);
+      if (!g) return;
+      if (ms === null) g.style.removeProperty('--fill-ms');
+      else g.style.setProperty('--fill-ms', `${Math.round(ms)}ms`);
+    },
     setHeat,
     setMarked,
     setLocked,

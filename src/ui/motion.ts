@@ -10,6 +10,17 @@ const query =
 
 let userReduced = false;
 
+/** Does the operating system ask for less motion? Then the in-app switch cannot turn it back on. */
+export function systemReducesMotion(): boolean {
+  return query?.matches ?? false;
+}
+
+/** Hear about the system setting changing. Returns the unsubscribe function. */
+export function onSystemMotion(listener: () => void): () => void {
+  query?.addEventListener('change', listener);
+  return () => query?.removeEventListener('change', listener);
+}
+
 export function motionOK(): boolean {
   return !userReduced && !(query?.matches ?? false);
 }

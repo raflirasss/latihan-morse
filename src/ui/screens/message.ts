@@ -142,7 +142,9 @@ function broken(root: HTMLElement): () => void {
 
 /** Receiving a message: play it, guess it. */
 function receive(root: HTMLElement, answer: string): () => void {
-  const tree = createTree({ labels: getSettings().showLabels });
+  // The names stay off until the message is read: otherwise the lit path spells out the answer.
+  const tree = createTree({ labels: false });
+  let revealed = false;
   const card = createCard(tree, { still: true });
   const words = answer.split(' ');
 
@@ -244,6 +246,8 @@ function receive(root: HTMLElement, answer: string): () => void {
     );
     form.hidden = true;
     reveal.hidden = false;
+    revealed = true;
+    tree.setLabels(getSettings().showLabels);
     reveal.focus({ preventScroll: true });
     if (solved) sfx.chime();
   }
@@ -265,7 +269,9 @@ function receive(root: HTMLElement, answer: string): () => void {
   });
   giveUp.addEventListener('click', () => open(false));
 
-  const offSettings = onSettings((s) => tree.setLabels(s.showLabels));
+  const offSettings = onSettings((s) => {
+    if (revealed) tree.setLabels(s.showLabels);
+  });
 
   root.append(
     h(

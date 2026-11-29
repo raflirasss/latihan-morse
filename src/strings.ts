@@ -186,6 +186,9 @@ export const S = {
     wpm: (n: number) => `${n}`,
     none: '–',
     pick: 'Pick a letter to see its numbers.',
+    forget: 'Forget my stats',
+    forgetArmed: 'Sure? Tap again to forget',
+    forgetNote: 'Clears every letter’s numbers. Your levels, streak and settings stay.',
   },
   secret: {
     title: 'Secret message',
@@ -206,7 +209,7 @@ export const S = {
     failed: 'Could not copy. Select the link and copy it by hand.',
     // Receiving one
     gotTitle: 'Someone keyed you a secret',
-    gotLead: 'Listen, watch the tree, and type what you think it says.',
+    gotLead: 'Listen, watch the path light up, and type what you think it says. The letters on the tree stay hidden until you get it.',
     length: (letters: number, words: number) =>
       `${letters} ${letters === 1 ? 'letter' : 'letters'}, ${words} ${words === 1 ? 'word' : 'words'}`,
     play: 'Play it',
@@ -314,7 +317,10 @@ export const S = {
       labelsHint: 'Turn them off to test your memory.',
       reduceMotion: 'Reduce motion',
       reduceMotionHint: 'No bouncing, flying or shaking. Lights only.',
+      reduceMotionSystem: 'Your device already asks for less motion, so this stays on.',
     },
     reset: 'Back to factory settings',
+    resetArmed: 'Sure? Tap again to reset',
+    resetDone: 'Everything is back the way it came.',
   },
 } as const;

@@ -10,6 +10,7 @@ import {
   ROOT,
   TREE_EDGES,
   branchOf,
+  letterAt,
   type Branch,
   type Letter,
   type Signal,
@@ -63,6 +64,14 @@ export interface NodeBox {
   row: number;
   x: number;
   y: number;
+  /**
+   * A dah bar lies along the branch it hangs from, as on the card: upright
+   * under a vertical branch (U, V, A, W, J), flat beside a horizontal one.
+   */
+  upright: boolean;
+  /** Size of the node's shape. */
+  width: number;
+  height: number;
 }
 
 export interface EdgeLine {
@@ -85,15 +94,23 @@ function branchFor(code: string): Branch {
 const nodes: NodeBox[] = LETTERS.map((letter) => {
   const code = MORSE[letter];
   const [col, row] = GRID[letter];
+  const signal: Signal = code.endsWith('.') ? '.' : '-';
+  const parent = letterAt(code.slice(0, -1));
+  // Same column as the parent means the branch comes straight down.
+  const upright = signal === '-' && parent !== null && GRID[parent][0] === col;
+  const dit = NODE.ditR * 2;
   return {
     code,
     letter,
-    signal: code.endsWith('.') ? '.' : '-',
+    signal,
     branch: branchFor(code),
     col,
     row,
     x: cellX(col),
     y: cellY(row),
+    upright,
+    width: signal === '.' ? dit : upright ? NODE.dahH : NODE.dahW,
+    height: signal === '.' ? dit : upright ? NODE.dahW : NODE.dahH,
   };
 });
 

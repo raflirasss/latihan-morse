@@ -22,9 +22,14 @@ export function throwSparks(layer: SVGGElement, node: NodeBox): void {
       // Three dashes to each side, in three lanes.
       const side = i % 2 === 0 ? 1 : -1;
       const lane = Math.floor(i / 2) - 1;
-      dx = side * (72 + Math.random() * 26);
-      dy = lane * 22 + (Math.random() - 0.5) * 10;
-      spark = svg('rect', { class: 'spark', x: node.x - 9, y: node.y - 4, width: 18, height: 8, rx: 4 });
+      const along = side * (72 + Math.random() * 26);
+      const across = lane * 22 + (Math.random() - 0.5) * 10;
+      // Dashes fly along the bar: sideways for a flat one, up and down for an upright one.
+      dx = node.upright ? across : along;
+      dy = node.upright ? along : across;
+      spark = node.upright
+        ? svg('rect', { class: 'spark', x: node.x - 4, y: node.y - 9, width: 8, height: 18, rx: 4 })
+        : svg('rect', { class: 'spark', x: node.x - 9, y: node.y - 4, width: 18, height: 8, rx: 4 });
     } else {
       const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
       const distance = 54 + Math.random() * 22;

@@ -94,4 +94,20 @@ describe('tree layout', () => {
       expect(distance - half(a) - half(b)).toBeGreaterThanOrEqual(20);
     }
   });
+
+  it('stands a dah bar upright under a vertical branch, as on the card', () => {
+    const upright = TREE_LAYOUT.nodes.filter((n) => n.upright).map((n) => n.letter).sort().join('');
+    expect(upright).toBe('AJUVW');
+    for (const n of TREE_LAYOUT.nodes) {
+      if (n.signal === '.') expect(n.width).toBe(n.height);
+      else if (n.upright) expect(n.height).toBeGreaterThan(n.width);
+      else expect(n.width).toBeGreaterThan(n.height);
+    }
+  });
+
+  it('leaves room between an upright bar and the node below it', () => {
+    const u = nodeBox(MORSE.U)!;
+    const f = nodeBox(MORSE.F)!;
+    expect(f.y - f.height / 2 - (u.y + u.height / 2)).toBeGreaterThan(20);
+  });
 });

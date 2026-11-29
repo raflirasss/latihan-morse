@@ -12,11 +12,13 @@ import type { TreeView } from './tree/tree';
 export function playOnTree(tree: TreeView, timeline: Timeline, extra: PlaybackHandlers = {}): Playback {
   const playback = playTimeline(timeline, {
     signalStart(s) {
+      if (s.signal === '-') tree.setFillTime(s.code, s.end - s.start);
       tree.setLit(pathTo(s.code), s.code);
       tree.setLive(true);
       extra.signalStart?.(s);
     },
     signalEnd(s) {
+      tree.setFillTime(s.code, null);
       tree.setLit(pathTo(s.code));
       tree.setLive(false);
       tree.burst(s.code);

@@ -10,8 +10,10 @@ import type { Screen } from '../../router';
 import { getSettings, onSettings, resetSettings, setSettings } from '../../storage/store';
 import { S } from '../../strings';
 import { createCalibration } from '../components/calibration';
+import { confirmButton } from '../components/confirmButton';
 import { slider, toggle } from '../components/controls';
 import { h } from '../dom';
+import { onSystemMotion, systemReducesMotion } from '../motion';
 
 type BooleanSetting = 'farnsworth' | 'showLabels' | 'reduceMotion' | 'uiSounds';
 
@@ -43,7 +45,7 @@ export const settingsScreen: Screen = (root) => {
     return control;
   };
 
-  const flip = (key: BooleanSetting, label: string, hint?: string) => {
+  const flipControl = (key: BooleanSetting, label: string, hint?: string) => {
     const control = toggle({
       id: `set-${key}`,
       label,
@@ -52,8 +54,19 @@ export const settingsScreen: Screen = (root) => {
       onChange: (on) => setSettings({ [key]: on } as Partial<Settings>),
     });
     syncs.push((s) => control.set(s[key]));
-    return control.el;
+    return control;
   };
+  const flip = (key: BooleanSetting, label: string, hint?: string) => flipControl(key, label, hint).el;
+
+  // When the system asks for less motion, the switch shows that and cannot override it.
+  const motion = flipControl('reduceMotion', T.look.reduceMotion, T.look.reduceMotionHint);
+  const paintMotion = () => {
+    const system = systemReducesMotion();
+    motion.setLocked(system ? T.look.reduceMotionSystem : null);
+    motion.set(system || getSettings().reduceMotion);
+  };
+  syncs.push(paintMotion);
+  const offSystemMotion = onSystemMotion(paintMotion);
 
   const panel = (title: string, ...children: Node[]) =>
     h('section', { class: 'panel' }, h('h2', { class: 'panel__title' }, title), ...children);
@@ -85,6 +98,8 @@ export const settingsScreen: Screen = (root) => {
     const p = timingOf(s);
     const text = T.speed.readout(Math.round(p.dot), Math.round(p.dash), Math.round(p.letterGap));
     overall.setDisabled(!s.farnsworth);
+    // The overall speed can never be faster than the letters themselves.
+    overall.setMax(s.wpm);
     if (text === readout.textContent) return;
     stopHear(); // the speed changed under a preview that was still playing
     readout.textContent = text;
@@ -93,8 +108,11 @@ export const settingsScreen: Screen = (root) => {
   const calibration = createCalibration((ms) => setSettings({ dotDashThreshold: ms }));
   const preview = () => void beep();
 
-  const reset = h('button', { class: 'btn btn--quiet', type: 'button' }, T.reset);
-  reset.addEventListener('click', () => resetSettings());
+  const resetNote = h('p', { class: 'status', role: 'status' });
+  const reset = confirmButton(T.reset, T.resetArmed, () => {
+    resetSettings();
+    resetNote.textContent = T.resetDone;
+  });
 
   root.append(
     h(
@@ -127,9 +145,9 @@ export const settingsScreen: Screen = (root) => {
       panel(
         T.look.title,
         flip('showLabels', T.look.labels, T.look.labelsHint),
-        flip('reduceMotion', T.look.reduceMotion, T.look.reduceMotionHint),
+        motion.el,
       ),
-      reset,
+      h('div', { class: 'stack stack--tight' }, reset.el, resetNote),
     ),
   );
 
@@ -142,7 +160,9 @@ export const settingsScreen: Screen = (root) => {
   return () => {
     alive = false;
     offSettings();
+    offSystemMotion();
     stopHear();
     calibration.destroy();
+    reset.destroy();
   };
 };

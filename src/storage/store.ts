@@ -171,6 +171,11 @@ export function updateStats(change: (stats: StatsData) => StatsData): void {
   write({ ...current(), stats: change(current().stats) });
 }
 
+/** Forget every per-letter number. Settings, streaks and levels are kept. */
+export function resetStats(): void {
+  write({ ...current(), stats: {} });
+}
+
 // Daily challenge
 
 export function getDaily(): DailySave {
