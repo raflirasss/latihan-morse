@@ -12,7 +12,7 @@ import { playbackTiming } from '../../core/settings';
 import { buildTimeline } from '../../core/timeline';
 import { CLASSIC_PLAYBACK, playbackFromWpm } from '../../core/timing';
 import type { Screen } from '../../router';
-import { getSettings, onSettings, setSettings } from '../../storage/store';
+import { getProgress, getSettings, onSettings, setSettings, updateProgress } from '../../storage/store';
 import { S } from '../../strings';
 import { icon } from '../components/icons';
 import { createLamp } from '../components/lamp';
@@ -284,11 +284,32 @@ export const playScreen: Screen = (root) => {
     strip.clear();
   });
 
+  // First visit: point at Learn, once. Dismissing or following it hides it for good.
+  const progress = getProgress();
+  let intro: HTMLElement | null = null;
+  if (!progress.introDone && progress.completed === 0) {
+    const close = () => {
+      updateProgress((p) => ({ ...p, introDone: true }));
+      intro?.remove();
+    };
+    const go = h('a', { class: 'btn btn--go', href: '#/learn/1' }, S.intro.go);
+    go.addEventListener('click', close);
+    const later = h('button', { class: 'btn btn--quiet', type: 'button' }, S.intro.close);
+    later.addEventListener('click', close);
+    intro = h(
+      'aside',
+      { class: 'intro', 'aria-label': S.intro.title, 'data-no-key': '' },
+      h('div', { class: 'intro__text' }, h('h2', { class: 'intro__title' }, S.intro.title), h('p', {}, S.intro.text)),
+      h('div', { class: 'row' }, go, later),
+    );
+  }
+
   root.append(
     h(
       'section',
       { class: 'play' },
       h('h1', { class: 'visually-hidden' }, S.play.title),
+      intro,
       h('div', { class: 'play__top' }, strip.el, clearBtn),
       card,
       h(

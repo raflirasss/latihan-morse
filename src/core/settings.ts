@@ -30,6 +30,8 @@ export interface Settings {
   showLabels: boolean;
   reduceMotion: boolean;
   uiSounds: boolean;
+  /** Buzz on each press, on phones that can. */
+  vibrate: boolean;
   keyWith: KeyWith;
 }
 
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   showLabels: true,
   reduceMotion: false,
   uiSounds: true,
+  vibrate: true,
   keyWith: 'mouse',
 };
 
@@ -95,6 +98,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     showLabels: bool(r.showLabels, d.showLabels),
     reduceMotion: bool(r.reduceMotion, d.reduceMotion),
     uiSounds: bool(r.uiSounds, d.uiSounds),
+    vibrate: bool(r.vibrate, d.vibrate),
     keyWith: r.keyWith === 'keyboard' || r.keyWith === 'mouse' ? r.keyWith : d.keyWith,
   };
 }

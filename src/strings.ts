@@ -50,6 +50,12 @@ export const S = {
     hintKeyboard:
       'Space or Enter is the key. → sends the letter at once; again for a space. The mouse is free for clicking around.',
   },
+  intro: {
+    title: 'New here?',
+    text: 'Start with Learn: level 1 is just two letters, E and T. A few minutes and you are keying.',
+    go: 'Start learning',
+    close: 'Not now',
+  },
   eggs: {
     sosStop: 'SOS received. Tap anywhere to stop.',
     sosSaid: 'SOS. The card flashes it back.',
@@ -175,6 +181,7 @@ export const S = {
     copyFailed: 'Could not copy.',
     shareTitle: 'Morse Daily',
     tomorrow: 'A new word lands at midnight.',
+    nextIn: (clock: string) => `Next word in ${clock}`,
     record: (played: number, won: number) => `Played ${played} · Solved ${won}`,
     reset: 'New word',
     resetArmed: 'Sure? Tap again for a new word',
@@ -324,6 +331,9 @@ export const S = {
       tone: 'Beep pitch',
       uiSounds: 'Interface sounds',
       uiSoundsHint: 'The little pops and thuds. The Morse beep always stays.',
+      vibrate: 'Vibration',
+      vibrateHint: 'A small buzz on every press, on phones that can.',
+      vibrateNone: 'This device cannot vibrate.',
     },
     speed: {
       title: 'Playback speed',

@@ -13,7 +13,9 @@ import {
   grade,
   isFinished,
   isSolved,
+  clockText,
   localDay,
+  msUntilNextDay,
   puzzleNumber,
   recordDay,
   shareText,
@@ -183,6 +185,19 @@ export const dailyScreen: Screen = (root) => {
   const shareBtn = h('button', { class: 'btn btn--go', type: 'button' }, canShare() ? T.share : T.copy);
   const shareStatus = h('p', { class: 'status', role: 'status' });
   const record = h('p', { class: 'readout' });
+  // A live countdown to midnight; when it runs out, the screen redraws on the new day.
+  const nextWord = h('p', { class: 'field__hint', 'aria-live': 'off' });
+  let countdown = 0;
+  const tickCountdown = () => {
+    const left = msUntilNextDay(new Date());
+    nextWord.textContent = T.nextIn(clockText(left));
+    if (left <= 0 || localDay(new Date()) !== today) {
+      window.clearInterval(countdown);
+      cleanup();
+      root.replaceChildren();
+      cleanup = dailyScreen(root, []);
+    }
+  };
   const done = h(
     'div',
     { class: 'stack reveal', hidden: true, tabindex: -1 },
@@ -190,7 +205,7 @@ export const dailyScreen: Screen = (root) => {
     answerTiles,
     h('div', { class: 'row' }, shareBtn),
     shareStatus,
-    h('p', { class: 'field__hint' }, T.tomorrow),
+    nextWord,
     record,
   );
 
@@ -224,6 +239,10 @@ export const dailyScreen: Screen = (root) => {
     // The round is over: the letters can come back.
     tree.setLabels(getSettings().showLabels);
     paintStreak();
+    if (countdown === 0) {
+      tickCountdown();
+      countdown = window.setInterval(tickCountdown, 1000);
+    }
     if (celebrate) {
       done.focus({ preventScroll: true });
       if (solved) {
@@ -338,6 +357,7 @@ export const dailyScreen: Screen = (root) => {
 
   /** What the router calls on leaving. Replaced when the screen redraws itself after a reset. */
   let cleanup = () => {
+    window.clearInterval(countdown);
     alive = false;
     stop();
     keying.destroy();

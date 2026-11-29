@@ -35,6 +35,8 @@ export interface ProgressSave {
   /** Challenge mode. */
   challengeBest: number;
   challengePlayed: number;
+  /** The "new here?" card on Play has been dismissed or used. */
+  introDone: boolean;
 }
 
 export interface SaveFile {
@@ -45,7 +47,13 @@ export interface SaveFile {
   progress: ProgressSave;
 }
 
-export const EMPTY_PROGRESS: ProgressSave = { completed: 0, bestCombo: 0, challengeBest: 0, challengePlayed: 0 };
+export const EMPTY_PROGRESS: ProgressSave = {
+  completed: 0,
+  bestCombo: 0,
+  challengeBest: 0,
+  challengePlayed: 0,
+  introDone: false,
+};
 
 export function sanitizeProgress(raw: unknown): ProgressSave {
   if (typeof raw !== 'object' || raw === null) return { ...EMPTY_PROGRESS };
@@ -55,6 +63,7 @@ export function sanitizeProgress(raw: unknown): ProgressSave {
     bestCombo: int(r.bestCombo) ?? 0,
     challengeBest: int(r.challengeBest) ?? 0,
     challengePlayed: int(r.challengePlayed) ?? 0,
+    introDone: r.introDone === true,
   };
 }
 

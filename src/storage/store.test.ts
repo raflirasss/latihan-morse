@@ -42,7 +42,7 @@ describe('migrate', () => {
   });
 
   it('keeps learning progress from a version 3 document', () => {
-    const progress = { completed: 3, bestCombo: 17, challengeBest: 88, challengePlayed: 5 };
+    const progress = { completed: 3, bestCombo: 17, challengeBest: 88, challengePlayed: 5, introDone: true };
     expect(migrate({ version: 3, progress }).progress).toEqual(progress);
   });
 

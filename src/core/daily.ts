@@ -26,6 +26,19 @@ export function localDay(date: Date): number {
 /** Daily #1 was 29 November 2026. */
 export const LAUNCH_DAY = dayNumberOf(2026, 11, 29);
 
+/** Milliseconds from `now` until the next local midnight, when the next word lands. */
+export function msUntilNextDay(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  return Math.max(0, next.getTime() - now.getTime());
+}
+
+/** 5h 3m 9s -> "05:03:09". */
+export function clockText(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(Math.floor(total / 3600))}:${two(Math.floor((total % 3600) / 60))}:${two(total % 60)}`;
+}
+
 export function puzzleNumber(day: number): number {
   return day - LAUNCH_DAY + 1;
 }

@@ -5,6 +5,8 @@ import {
   LAUNCH_DAY,
   NO_STREAK,
   cleanGuess,
+  clockText,
+  msUntilNextDay,
   dayNumberOf,
   grade,
   isFinished,
@@ -206,5 +208,20 @@ describe('extra rounds', () => {
     const text = shareText(5, { answer: 'OWL', guesses: ['OWL'] }, 2);
     expect(text.split('\n')[0]).toBe('Morse Daily #5 extra 2 1/5');
     expect(shareText(5, { answer: 'OWL', guesses: ['OWL'] }).split('\n')[0]).toBe('Morse Daily #5 1/5');
+  });
+});
+
+describe('countdown to the next word', () => {
+  it('counts to the next local midnight', () => {
+    expect(msUntilNextDay(new Date(2026, 11, 3, 23, 59, 30))).toBe(30_000);
+    expect(msUntilNextDay(new Date(2026, 11, 3, 0, 0, 0))).toBe(86_400_000);
+    expect(msUntilNextDay(new Date(2026, 11, 31, 12, 0, 0))).toBe(12 * 3_600_000);
+  });
+
+  it('formats as hours, minutes, seconds', () => {
+    expect(clockText(0)).toBe('00:00:00');
+    expect(clockText((5 * 3600 + 3 * 60 + 9) * 1000)).toBe('05:03:09');
+    expect(clockText(1)).toBe('00:00:01');
+    expect(clockText(-50)).toBe('00:00:00');
   });
 });

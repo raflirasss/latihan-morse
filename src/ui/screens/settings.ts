@@ -14,9 +14,10 @@ import { confirmButton } from '../components/confirmButton';
 import { choice, slider, toggle } from '../components/controls';
 import { h } from '../dom';
 import { isTouchFirst, onDeviceChange } from '../device';
+import { canVibrate } from '../haptics';
 import { onSystemMotion, systemReducesMotion } from '../motion';
 
-type BooleanSetting = 'farnsworth' | 'showLabels' | 'reduceMotion' | 'uiSounds';
+type BooleanSetting = 'farnsworth' | 'showLabels' | 'reduceMotion' | 'uiSounds' | 'vibrate';
 
 export const settingsScreen: Screen = (root) => {
   const T = S.settings;
@@ -133,6 +134,10 @@ export const settingsScreen: Screen = (root) => {
     keyWithHint.textContent = s.keyWith === 'mouse' ? T.hand.keyWithMouseHint : T.hand.keyWithKeyboardHint;
   });
 
+  // Vibration: only switchable where the device can actually do it.
+  const vibrateControl = flipControl('vibrate', T.sound.vibrate, T.sound.vibrateHint);
+  if (!canVibrate()) vibrateControl.setLocked(T.sound.vibrateNone);
+
   const calibration = createCalibration((ms) => setSettings({ dotDashThreshold: ms }));
   const preview = () => void beep();
 
@@ -162,6 +167,7 @@ export const settingsScreen: Screen = (root) => {
         range('volume', T.sound.volume, T.percent, undefined, preview).el,
         range('toneHz', T.sound.tone, T.hz, undefined, preview).el,
         flip('uiSounds', T.sound.uiSounds, T.sound.uiSoundsHint),
+        vibrateControl.el,
       ),
       panel(
         T.speed.title,
