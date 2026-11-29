@@ -28,12 +28,13 @@ prints. Sound needs one tap first; browsers do not start audio before that.
 ```
 src/
   core/      alphabet and tree, timing, classifier, playback timeline, settings,
-             calibration, message codec, daily challenge, stats, easter eggs.
+             calibration, message codec, daily challenge, stats, easter eggs,
+             learning levels (progression) and challenge scoring.
              No DOM, no audio, fully unit-tested.
   audio/     context (one AudioContext), tone (the beep), scheduler (playback on
              the audio clock), sfx (interface sounds), wav (offline render + WAV encoder)
   input/     keyer: pointer + Space + Enter merged into one press/release stream
-  storage/   versioned localStorage (v2: settings, stats, daily challenge)
+  storage/   versioned localStorage (v3: settings, stats, daily, learning progress)
   ui/        tree/ (layout data + SVG renderer), components/, screens/ (one per route)
   styles/    plain CSS, custom properties
   strings.ts every piece of copy
@@ -50,8 +51,39 @@ Built:
 - Phase 1: the key, the tree, HELP playback, settings and calibration.
 - Phase 2: secret message links, the translator, WAV export, sharing.
 - Phase 3: the daily challenge, stats on the tree, offline PWA, easter eggs.
+- Phase 4: Learn levels, combo counter, challenge mode, adaptive practice.
 
-Not built yet: lessons, combo counter, challenge mode, adaptive practice.
+## Learn
+
+Seven levels open the tree one branch at a time, and a letter only ever
+appears after its parent:
+
+| Level | New letters | Ends with a secret |
+| ----- | ----------- | ------------------ |
+| 1 | E T | |
+| 2 | I A N M | TIME |
+| 3 | S U R W | |
+| 4 | D K G O | GOOD WORDS |
+| 5 | H V F L | |
+| 6 | P J B X | JUMP HIGHER |
+| 7 | C Y Z Q | (the last one) |
+
+Each level is Listen (a letter plays on the tree with names hidden; name it by
+tapping, typing, or keying it back), then Send (key the letter shown), then the
+secret message where there is one. A step passes when its bar is full: a right
+answer adds a point, a miss takes one back.
+
+Questions are picked by weight. A letter's weight comes from your stats
+(`weakness` in `core/stats.ts`: missed often, or keyed slower than your other
+letters, means heavier) and is boosted while the letter is new. The same
+weights drive Mixed practice and the word choice in Challenge mode.
+
+## Challenge
+
+Sixty seconds, the whole alphabet. Each right word scores its length times a
+multiplier that goes up one step for every three right in a row (up to x5); a
+miss or a skip resets it. Today's daily word is never used, so the challenge
+cannot spoil it.
 
 ## Daily challenge
 

@@ -5,11 +5,12 @@
  */
 
 import { DAILY_ATTEMPTS, NO_STREAK, cleanGuess, type Streak } from '../core/daily';
+import { LEVELS } from '../core/progression';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../core/settings';
 import { sanitizeStats, type StatsData } from '../core/stats';
 
 const KEY = 'morse-code-trainer';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface DailySave {
   /** The day the guesses belong to. */
@@ -21,11 +22,35 @@ export interface DailySave {
   won: number;
 }
 
+export interface ProgressSave {
+  /** Learn levels finished, in order. */
+  completed: number;
+  /** Longest run of right answers in Learn and practice. */
+  bestCombo: number;
+  /** Challenge mode. */
+  challengeBest: number;
+  challengePlayed: number;
+}
+
 export interface SaveFile {
   version: number;
   settings: Settings;
   stats: StatsData;
   daily: DailySave;
+  progress: ProgressSave;
+}
+
+export const EMPTY_PROGRESS: ProgressSave = { completed: 0, bestCombo: 0, challengeBest: 0, challengePlayed: 0 };
+
+export function sanitizeProgress(raw: unknown): ProgressSave {
+  if (typeof raw !== 'object' || raw === null) return { ...EMPTY_PROGRESS };
+  const r = raw as Record<string, unknown>;
+  return {
+    completed: Math.min(LEVELS.length, int(r.completed) ?? 0),
+    bestCombo: int(r.bestCombo) ?? 0,
+    challengeBest: int(r.challengeBest) ?? 0,
+    challengePlayed: int(r.challengePlayed) ?? 0,
+  };
 }
 
 export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0 };
@@ -59,7 +84,7 @@ export function sanitizeDaily(raw: unknown): DailySave {
  * Bring any stored document up to the current schema. Unknown or damaged data
  * falls back to defaults field by field rather than being thrown away whole.
  *
- * v1: settings only. v2: adds stats and the daily challenge.
+ * v1: settings only. v2: adds stats and the daily challenge. v3: adds learning progress.
  */
 export function migrate(data: unknown): SaveFile {
   const doc = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>;
@@ -68,11 +93,18 @@ export function migrate(data: unknown): SaveFile {
     settings: sanitizeSettings(doc.settings),
     stats: sanitizeStats(doc.stats),
     daily: sanitizeDaily(doc.daily),
+    progress: sanitizeProgress(doc.progress),
   };
 }
 
 function fresh(): SaveFile {
-  return { version: SCHEMA_VERSION, settings: { ...DEFAULT_SETTINGS }, stats: {}, daily: { ...EMPTY_DAILY } };
+  return {
+    version: SCHEMA_VERSION,
+    settings: { ...DEFAULT_SETTINGS },
+    stats: {},
+    daily: { ...EMPTY_DAILY },
+    progress: { ...EMPTY_PROGRESS },
+  };
 }
 
 function load(): SaveFile {
@@ -147,4 +179,16 @@ export function getDaily(): DailySave {
 
 export function setDaily(daily: DailySave): void {
   write({ ...current(), daily });
+}
+
+// Learning progress and challenge records
+
+export function getProgress(): ProgressSave {
+  return current().progress;
+}
+
+export function updateProgress(change: (progress: ProgressSave) => ProgressSave): ProgressSave {
+  const next = sanitizeProgress(change(current().progress));
+  write({ ...current(), progress: next });
+  return next;
 }

@@ -30,6 +30,11 @@ export interface TreeView {
   setHeat(levels: ReadonlyMap<string, number> | null): void;
   /** Ring one node (a letter picked in a list), or none. */
   setMarked(code: string | null): void;
+  /**
+   * Grey out nodes not yet learned (Learn mode). Nodes that leave the set pop
+   * open. Pass null for a fully open tree.
+   */
+  setLocked(codes: ReadonlySet<string> | null): void;
   /** Where a node is on screen, or null if there is no such node. */
   rectOf(code: string): DOMRect | null;
 }
@@ -227,6 +232,25 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
     }
   }
 
+  let lockedNow: ReadonlySet<string> = new Set();
+  function setLocked(codes: ReadonlySet<string> | null): void {
+    const next = codes ?? new Set<string>();
+    for (const node of TREE_LAYOUT.nodes) {
+      const was = lockedNow.has(node.code);
+      const is = next.has(node.code);
+      nodeEls.get(node.code)?.classList.toggle('is-locked', is);
+      edgeEls.get(node.code)?.classList.toggle('is-locked', is);
+      if (was && !is && motionOK()) {
+        topEls.get(node.code)?.animate(
+          [{ transform: 'scale(0.6)' }, { transform: 'scale(1.25)', offset: 0.5 }, { transform: 'scale(1)' }],
+          { duration: 420, easing: 'ease-out' },
+        );
+        throwSparks(fxLayer, nodeBox(node.code)!);
+      }
+    }
+    lockedNow = next;
+  }
+
   let marked: string | null = null;
   function setMarked(code: string | null): void {
     if (marked !== null) nodeEls.get(marked)?.classList.remove('is-marked');
@@ -244,6 +268,7 @@ export function createTree(options: { labels?: boolean } = {}): TreeView {
     setLabels,
     setHeat,
     setMarked,
+    setLocked,
     rectOf: (code) => topEls.get(code)?.getBoundingClientRect() ?? null,
   };
 }

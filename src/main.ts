@@ -9,6 +9,7 @@ import './styles/play.css';
 import './styles/settings.css';
 import './styles/share.css';
 import './styles/progress.css';
+import './styles/learn.css';
 
 import { registerSW } from 'virtual:pwa-register';
 import { audioRunning, setVolume, unlockAudio, warmAudio } from './audio/context';
@@ -20,7 +21,9 @@ import { getSettings, onSettings } from './storage/store';
 import { S } from './strings';
 import { h, svg } from './ui/dom';
 import { setReduceMotion } from './ui/motion';
+import { challengeScreen } from './ui/screens/challenge';
 import { dailyScreen } from './ui/screens/daily';
+import { learnScreen } from './ui/screens/learn';
 import { messageScreen } from './ui/screens/message';
 import { playScreen } from './ui/screens/play';
 import { settingsScreen } from './ui/screens/settings';
@@ -31,14 +34,18 @@ interface Route {
   screen: Screen;
   title: string;
   nav: string;
+  /** Not in the menu itself; the menu shows this section as current instead. */
+  under?: string;
 }
 
 const ROUTES: Readonly<Record<string, Route>> = {
   play: { screen: playScreen, title: S.play.title, nav: S.nav.play },
+  learn: { screen: learnScreen, title: S.learn.title, nav: S.nav.learn },
   daily: { screen: dailyScreen, title: S.nav.daily, nav: S.nav.daily },
   m: { screen: messageScreen, title: S.secret.title, nav: S.nav.secret },
   translate: { screen: translateScreen, title: S.translate.title, nav: S.nav.translate },
   stats: { screen: statsScreen, title: S.stats.title, nav: S.nav.stats },
+  challenge: { screen: challengeScreen, title: S.challenge.title, nav: S.nav.learn, under: 'learn' },
   settings: { screen: settingsScreen, title: S.settings.title, nav: S.nav.settings },
 };
 
@@ -85,7 +92,9 @@ function start(): void {
   warmAudio();
 
   const links = new Map(
-    Object.entries(ROUTES).map(([name, route]) => [
+    Object.entries(ROUTES)
+      .filter(([, route]) => route.under === undefined)
+      .map(([name, route]) => [
       name,
       h('a', { class: 'nav__link', href: `#/${name}` }, route.nav),
     ]),
@@ -137,8 +146,9 @@ function start(): void {
 
   const screens = Object.fromEntries(Object.entries(ROUTES).map(([name, route]) => [name, route.screen]));
   startRouter(screen, screens, 'play', (name) => {
+    const section = ROUTES[name]?.under ?? name;
     for (const [route, link] of links) {
-      if (route === name) link.setAttribute('aria-current', 'page');
+      if (route === section) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
     menuLabel.textContent = ROUTES[name]?.nav ?? S.nav.menu;

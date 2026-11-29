@@ -272,3 +272,27 @@
   fill: var(--ink);
   opacity: 1;
 }
+
+/* Learn: letters not opened yet are grey silhouettes with no name. */
+
+.node.is-locked .node__face {
+  fill: color-mix(in srgb, var(--muted) 25%, var(--panel));
+}
+
+.node.is-locked .node__outline {
+  stroke: var(--muted);
+  stroke-dasharray: 6 6;
+}
+
+.node.is-locked .node__shadow {
+  fill: transparent;
+}
+
+.node.is-locked .node__label {
+  visibility: hidden;
+}
+
+.edge.is-locked .edge__base {
+  stroke: color-mix(in srgb, var(--muted) 45%, var(--panel));
+  stroke-dasharray: 2 12;
+}

@@ -179,8 +179,8 @@ button {
   }
 }
 
-/* Six sections do not fit a phone's top bar: fold them into a menu. */
-@media (max-width: 759px) {
+/* Seven sections do not fit a phone's top bar: fold them into a menu. */
+@media (max-width: 899px) {
   .nav__toggle {
     display: inline-flex;
     align-items: center;

@@ -124,6 +124,27 @@ export function slowestToKey(data: StatsData, count = 5): Letter[] {
     .map((x) => x.letter);
 }
 
+/**
+ * How much practice a letter needs, as a weight for picking drill questions:
+ * 1 for a letter you know well, up to about 3.5 for one you keep missing or
+ * key far slower than your others. Letters never heard sit a little above 1,
+ * so they get tried.
+ */
+export function weakness(data: StatsData, letter: Letter): number {
+  const rec = data[letter];
+  const acc = accuracy(rec);
+  let w = acc ? 1 + 2 * (1 - smoothedRate(acc)) : 1.3;
+
+  const wpm = speedWpm(rec);
+  if (wpm !== null) {
+    const others = LETTERS.map((l) => speedWpm(data[l])).filter((v): v is number => v !== null);
+    const typical = median(others);
+    // Slower than your own typical speed adds up to half a point.
+    if (wpm < typical) w += Math.min(0.5, (typical / wpm - 1) * 0.5);
+  }
+  return w;
+}
+
 export function hasAnyStats(data: StatsData): boolean {
   return LETTERS.some((l) => (data[l]?.heard.length ?? 0) > 0 || (data[l]?.keyed.length ?? 0) > 0);
 }

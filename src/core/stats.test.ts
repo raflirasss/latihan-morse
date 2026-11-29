@@ -13,6 +13,7 @@ import {
   slowestToKey,
   smoothedRate,
   speedWpm,
+  weakness,
   type StatsData,
 } from './stats';
 
@@ -135,6 +136,31 @@ describe('weakest letters', () => {
   it('knows whether there is anything to show', () => {
     expect(hasAnyStats({})).toBe(false);
     expect(hasAnyStats(recordKeyed({}, 'E', 100))).toBe(true);
+  });
+});
+
+describe('weakness', () => {
+  it('is highest for letters you keep missing', () => {
+    let data: StatsData = {};
+    for (let i = 0; i < 10; i++) {
+      data = recordHeard(data, 'A', true);
+      data = recordHeard(data, 'B', false);
+    }
+    expect(weakness(data, 'A')).toBeCloseTo(1 + 2 * (1 / 12));
+    expect(weakness(data, 'B')).toBeCloseTo(1 + 2 * (11 / 12));
+    expect(weakness(data, 'B')).toBeGreaterThan(weakness(data, 'A'));
+  });
+
+  it('gives unheard letters a small nudge', () => {
+    expect(weakness({}, 'Q')).toBe(1.3);
+  });
+
+  it('adds up to half a point for keying slower than usual', () => {
+    let data: StatsData = {};
+    for (const l of ['E', 'I', 'S'] as const) data = recordKeyed(data, l, 100 * letterUnits(l)); // 12 WPM
+    data = recordKeyed(data, 'T', 600 * 3); // 2 WPM: far slower
+    expect(weakness(data, 'E')).toBe(1.3);
+    expect(weakness(data, 'T')).toBeCloseTo(1.8);
   });
 });
 

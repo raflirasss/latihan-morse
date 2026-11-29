@@ -1,0 +1,380 @@
+/* Learn, drills, combo counter and the challenge HUD. */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.back-link::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  border-left: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.stack--tight {
+  gap: 6px;
+}
+
+/* Little letter tiles in level cards and intros. */
+
+.mini-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mini-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 32px;
+  background: color-mix(in srgb, var(--c) 82%, #fff);
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The level map. */
+
+.levels {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+}
+
+.level__text {
+  display: grid;
+  gap: 5px;
+}
+
+.level__name {
+  font-weight: 700;
+}
+
+.level__state {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.level--done {
+  background: color-mix(in srgb, var(--success) 18%, var(--panel));
+}
+
+.level--done .level__state::before {
+  content: '●  ';
+  color: var(--ink);
+}
+
+.level--next {
+  background: color-mix(in srgb, var(--branch-i) 22%, var(--panel));
+  box-shadow: var(--drop);
+}
+
+.level--locked {
+  border-style: dashed;
+  border-color: var(--ink-soft);
+}
+
+.level--locked .mini-tile {
+  background: var(--bg);
+  border-color: var(--muted);
+  color: transparent;
+}
+
+/* A padlock drawn in CSS: a shackle on a body. */
+.level__lock {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 18px;
+  margin: 10px 12px 0 0;
+  background: var(--muted);
+  border: 2.5px solid var(--ink-soft);
+  border-radius: 5px;
+}
+
+.level__lock::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2.5px solid var(--ink-soft);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+/* Steps of a level. */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px 0 6px;
+  border: 2.5px dashed var(--ink-soft);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 600;
+  counter-increment: step;
+}
+
+.steps__item::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.steps__item.is-now {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--branch-i);
+  color: var(--ink);
+}
+
+.steps__item.is-done {
+  border-style: solid;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.steps__item.is-done::before {
+  content: '';
+  background: var(--success);
+}
+
+/* Drills */
+
+.drill__ask {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.drill__target {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.drill__letter {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 92px;
+  background: color-mix(in srgb, var(--c) 82%, #fff);
+  border: var(--line) solid var(--ink);
+  border-radius: 20px;
+  box-shadow: var(--drop-big);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.drill__code {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  min-height: 52px;
+  background: color-mix(in srgb, var(--c) 30%, var(--panel));
+  border: 2.5px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 2px 3px 0 var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 70ms ease-out,
+    box-shadow 70ms ease-out;
+}
+
+.choice:active {
+  transform: translate(2px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+/* Right and wrong also differ by shape: a solid ring versus a dashed one. */
+.choice.is-right {
+  background: var(--success);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.choice.is-wrong {
+  background: var(--panel);
+  border-style: dashed;
+  color: var(--ink-soft);
+  text-decoration: line-through 3px;
+}
+
+.drill__feedback {
+  font-size: 18px;
+}
+
+/* A progress bar that fills up. */
+
+.meter {
+  height: 16px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+}
+
+.meter__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--branch-i);
+  border-right: 2.5px solid var(--ink);
+  transition: width 240ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* Combo counter */
+
+.combo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 14px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 3px 0 var(--ink);
+  font-weight: 700;
+}
+
+.combo__word {
+  font-size: 14px;
+}
+
+.combo__count {
+  min-width: 1.2em;
+  font-family: var(--mono);
+  font-size: 19px;
+  text-align: center;
+}
+
+.combo[data-level='1'] { background: color-mix(in srgb, var(--branch-i) 45%, var(--panel)); }
+.combo[data-level='2'] { background: var(--branch-i); }
+.combo[data-level='3'] { background: var(--root-e); }
+
+.combo.is-pop { animation: combo-pop 220ms ease-out; }
+.combo.is-big { animation: combo-big 520ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.combo.is-drop { animation: combo-drop 300ms ease-in-out; }
+
+@keyframes combo-pop {
+  50% { transform: scale(1.12); }
+}
+
+@keyframes combo-big {
+  30% { transform: scale(1.4) rotate(-6deg); }
+  60% { transform: scale(0.95) rotate(3deg); }
+}
+
+@keyframes combo-drop {
+  30% { transform: translateY(5px) scale(0.92); }
+  60% { transform: translateY(-2px); }
+}
+
+/* Challenge HUD */
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.hud__item {
+  display: grid;
+  gap: 1px;
+}
+
+.hud__label {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hud__value {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hud__mult {
+  justify-self: start;
+  padding: 0 8px;
+  background: var(--branch-i);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.meter--time {
+  grid-column: 1 / -1;
+}
+
+.meter--time .meter__fill {
+  background: var(--root-t);
+  transition: none;
+}
+
+.hud.is-hurry .meter__fill {
+  background: var(--error);
+}
+
+.hud.is-hurry .hud__item:first-child .hud__value {
+  color: #b3002d; /* error red, darkened for 4.5:1 text contrast */
+}
