@@ -19,6 +19,7 @@ import { createLamp } from '../components/lamp';
 import { TAPE_MAX, createStrip } from '../components/strip';
 import { h } from '../dom';
 import { createKeying } from '../keying';
+import { isTouchFirst, onDeviceChange } from '../device';
 import { motionOK } from '../motion';
 import { createTree } from '../tree/tree';
 import { playOnTree } from '../treePlayback';
@@ -236,12 +237,21 @@ export const playScreen: Screen = (root) => {
   }
 
   const hint = h('p', { class: 'play__hint' });
-  /** The hints follow what keys: the mouse or the keyboard. */
+  /**
+   * The hints fit the device: on a phone, taps and two fingers; on a computer,
+   * whichever keys there (the mouse or the keyboard).
+   */
   const showKeyWith = (mode: 'mouse' | 'keyboard') => {
-    hint.textContent = mode === 'mouse' ? S.play.hintMouse : S.play.hintKeyboard;
-    keyBtn.querySelector('.btn__small')!.textContent = mode === 'mouse' ? S.play.keyHintMouse : S.play.keyHintKeyboard;
+    const touch = isTouchFirst();
+    hint.textContent = touch ? S.play.hintTouch : mode === 'mouse' ? S.play.hintMouse : S.play.hintKeyboard;
+    keyBtn.querySelector('.btn__small')!.textContent = touch
+      ? S.play.keyHintTouch
+      : mode === 'mouse'
+        ? S.play.keyHintMouse
+        : S.play.keyHintKeyboard;
   };
   showKeyWith(getSettings().keyWith);
+  const offDevice = onDeviceChange(() => showKeyWith(getSettings().keyWith));
 
   const showLabels = (show: boolean) => {
     tree.setLabels(show);
@@ -300,5 +310,6 @@ export const playScreen: Screen = (root) => {
     keying.destroy();
     strip.destroy();
     offSettings();
+    offDevice();
   };
 };

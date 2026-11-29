@@ -13,6 +13,7 @@ import { createCalibration } from '../components/calibration';
 import { confirmButton } from '../components/confirmButton';
 import { choice, slider, toggle } from '../components/controls';
 import { h } from '../dom';
+import { isTouchFirst, onDeviceChange } from '../device';
 import { onSystemMotion, systemReducesMotion } from '../motion';
 
 type BooleanSetting = 'farnsworth' | 'showLabels' | 'reduceMotion' | 'uiSounds';
@@ -118,6 +119,15 @@ export const settingsScreen: Screen = (root) => {
     onChange: (value) => setSettings({ keyWith: value }),
   });
   keyWith.el.append(keyWithHint, h('p', { class: 'field__hint' }, T.hand.keyWithTouch));
+  // On a phone there is nothing to choose: the card is always the key. Say that instead.
+  const touchNote = h('p', { class: 'field__hint' }, T.hand.keyWithOnTouch);
+  const paintDevice = () => {
+    const touch = isTouchFirst();
+    keyWith.el.hidden = touch;
+    touchNote.hidden = !touch;
+  };
+  paintDevice();
+  const offDevice = onDeviceChange(paintDevice);
   syncs.push((s) => {
     keyWith.set(s.keyWith);
     keyWithHint.textContent = s.keyWith === 'mouse' ? T.hand.keyWithMouseHint : T.hand.keyWithKeyboardHint;
@@ -140,6 +150,7 @@ export const settingsScreen: Screen = (root) => {
       panel(
         T.hand.title,
         keyWith.el,
+        touchNote,
         range('dotDashThreshold', T.hand.threshold, T.ms, T.hand.thresholdHint).el,
         calibration.el,
         range('letterCommit', T.hand.letterCommit, T.ms, T.hand.letterCommitHint).el,
@@ -180,6 +191,7 @@ export const settingsScreen: Screen = (root) => {
     alive = false;
     offSettings();
     offSystemMotion();
+    offDevice();
     stopHear();
     calibration.destroy();
     reset.destroy();
