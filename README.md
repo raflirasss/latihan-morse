@@ -37,7 +37,8 @@ src/
   storage/   versioned localStorage (v3: settings, stats, daily, learning progress)
   ui/        tree/ (layout data + SVG renderer), components/, screens/ (one per route)
   styles/    plain CSS, custom properties
-  strings.ts every piece of copy
+  i18n/      en.ts (reference) and id.ts (Bahasa Indonesia), same shape, compiler-checked
+  strings.ts picks the language at startup (Settings > Language, "auto" follows the device)
   router.ts  hash router
 ```
 
@@ -198,6 +199,15 @@ A message lives entirely in its link: `#/m/<payload>`. The payload is lightly
 scrambled so the answer cannot be read off the address bar, and carries a
 checksum so a cut-off link is reported as broken. It is not encryption; anyone
 who reads the source can decode it.
+
+## Languages
+
+English and Bahasa Indonesia. Settings > Language picks one, or Automatic,
+which follows the device. All copy lives in `src/i18n/`: `id.ts` is typed
+against `en.ts`, and a test checks both have the same keys, so a missing
+translation fails the build. To add a language, copy `id.ts`, translate it
+and list it in `src/strings.ts`. The daily words stay English: they are the
+same for everyone.
 
 ## Credits
 

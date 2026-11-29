@@ -18,7 +18,7 @@ import { setToneHz } from './audio/tone';
 import type { Settings } from './core/settings';
 import { startRouter, type Screen } from './router';
 import { getSettings, onSettings } from './storage/store';
-import { S } from './strings';
+import { LANG, S } from './strings';
 import { h, svg } from './ui/dom';
 import { setReduceMotion } from './ui/motion';
 import { challengeScreen } from './ui/screens/challenge';
@@ -87,6 +87,7 @@ function brandMark(): SVGSVGElement {
 function start(): void {
   const app = document.querySelector<HTMLElement>('#app');
   if (!app) throw new Error('Missing #app element');
+  document.documentElement.lang = LANG;
 
   applySettings(getSettings());
   onSettings(applySettings);

@@ -49,6 +49,8 @@ export interface Settings {
   keyWith: KeyWith;
   keyStyle: KeyStyle;
   paddleWpm: number;
+  /** Interface language: follow the device, or a fixed choice. */
+  language: 'auto' | 'en' | 'id';
 }
 
 export const LIMITS = {
@@ -87,6 +89,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   keyWith: 'mouse',
   keyStyle: 'straight',
   paddleWpm: 15,
+  language: 'auto',
 };
 
 function num(value: unknown, key: NumericSetting): number {
@@ -124,6 +127,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     keyWith: r.keyWith === 'keyboard' || r.keyWith === 'mouse' ? r.keyWith : d.keyWith,
     keyStyle: r.keyStyle === 'paddle' || r.keyStyle === 'straight' ? r.keyStyle : d.keyStyle,
     paddleWpm: num(r.paddleWpm, 'paddleWpm'),
+    language: r.language === 'en' || r.language === 'id' || r.language === 'auto' ? r.language : d.language,
   };
 }
 

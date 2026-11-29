@@ -166,6 +166,24 @@ export const settingsScreen: Screen = (root) => {
   const calibration = createCalibration((ms) => setSettings({ dotDashThreshold: ms }));
   const preview = () => void beep();
 
+  // Language: applied by reloading, so every screen comes back in it.
+  const language = choice({
+    id: 'set-language',
+    label: T.language.label,
+    options: [
+      { value: 'auto', label: T.language.auto },
+      { value: 'en', label: T.language.en },
+      { value: 'id', label: T.language.id },
+    ],
+    value: initial.language,
+    onChange(value) {
+      if (value === getSettings().language) return;
+      setSettings({ language: value });
+      location.reload();
+    },
+  });
+  language.el.append(h('p', { class: 'field__hint' }, T.language.hint));
+
   const resetNote = h('p', { class: 'status', role: 'status' });
   const reset = confirmButton(T.reset, T.resetArmed, () => {
     resetSettings();
@@ -206,6 +224,7 @@ export const settingsScreen: Screen = (root) => {
         readout,
         hear,
       ),
+      panel(T.language.title, language.el),
       panel(
         T.look.title,
         flip('showLabels', T.look.labels, T.look.labelsHint),
