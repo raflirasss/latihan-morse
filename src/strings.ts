@@ -4,6 +4,12 @@
  */
 
 export const S = {
+  credits: {
+    by: 'Created By Rafli Rashadifa',
+    site: 'rafliras.site',
+    siteUrl: 'https://rafliras.site',
+    siteLabel: 'Rafli Rashadifa’s portfolio, rafliras.site (opens in a new tab)',
+  },
   app: {
     name: 'Morse Code Trainer',
     home: 'Morse Code Trainer, back to the key',

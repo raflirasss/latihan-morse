@@ -142,6 +142,23 @@ function start(): void {
       nav,
     ),
     screen,
+    h(
+      'footer',
+      { class: 'credits' },
+      h('span', {}, S.credits.by),
+      h('span', { class: 'credits__dot', 'aria-hidden': 'true' }),
+      h(
+        'a',
+        {
+          class: 'credits__link',
+          href: S.credits.siteUrl,
+          target: '_blank',
+          rel: 'noopener',
+          'aria-label': S.credits.siteLabel,
+        },
+        S.credits.site,
+      ),
+    ),
   );
 
   const screens = Object.fromEntries(Object.entries(ROUTES).map(([name, route]) => [name, route.screen]));

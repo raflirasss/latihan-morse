@@ -159,3 +159,7 @@ A message lives entirely in its link: `#/m/<payload>`. The payload is lightly
 scrambled so the answer cannot be read off the address bar, and carries a
 checksum so a cut-off link is reported as broken. It is not encryption; anyone
 who reads the source can decode it.
+
+## Credits
+
+Created by Rafli Rashadifa: [rafliras.site](https://rafliras.site)

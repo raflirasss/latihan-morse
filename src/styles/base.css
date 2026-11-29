@@ -236,6 +236,49 @@ button {
   }
 }
 
+/* Credits */
+
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  padding: 18px 0 6px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+/* A dit as the separator, of course. */
+.credits__dot {
+  width: 7px;
+  height: 7px;
+  background: var(--ink-soft);
+  border-radius: 50%;
+}
+
+.credits__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.credits__link:hover {
+  background: var(--branch-i);
+}
+
+.credits__link:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
 /* Buttons: a slab with a hard shadow that you push down into it. */
 
 .btn {
