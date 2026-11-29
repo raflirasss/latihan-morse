@@ -12,6 +12,14 @@ import { sanitizeStats, type StatsData } from '../core/stats';
 const KEY = 'morse-code-trainer';
 export const SCHEMA_VERSION = 3;
 
+/** The daily record as it stood before a day was counted, so that day can be undone. */
+export interface DailyUndo {
+  day: number;
+  streak: Streak;
+  played: number;
+  won: number;
+}
+
 export interface DailySave {
   /** The day the guesses belong to. */
   day: number | null;
@@ -20,6 +28,8 @@ export interface DailySave {
   /** Days finished, and days solved, ever. */
   played: number;
   won: number;
+  /** Saved when a day is finished: what to go back to if it is reset. */
+  undo: DailyUndo | null;
 }
 
 export interface ProgressSave {
@@ -53,16 +63,29 @@ export function sanitizeProgress(raw: unknown): ProgressSave {
   };
 }
 
-export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0 };
+export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0, undo: null };
 
 const int = (v: unknown, min = 0): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v >= min ? v : null;
 
+function sanitizeStreak(raw: unknown): Streak {
+  const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const count = int(s.count) ?? 0;
+  return { count, best: Math.max(count, int(s.best) ?? 0), lastDay: int(s.lastDay) };
+}
+
+function sanitizeUndo(raw: unknown): DailyUndo | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const day = int(r.day);
+  if (day === null) return null;
+  const played = int(r.played) ?? 0;
+  return { day, streak: sanitizeStreak(r.streak), played, won: Math.min(played, int(r.won) ?? 0) };
+}
+
 export function sanitizeDaily(raw: unknown): DailySave {
   if (typeof raw !== 'object' || raw === null) return { ...EMPTY_DAILY };
   const r = raw as Record<string, unknown>;
-  const s = (typeof r.streak === 'object' && r.streak !== null ? r.streak : {}) as Record<string, unknown>;
-  const count = int(s.count) ?? 0;
   const guesses = Array.isArray(r.guesses)
     ? r.guesses
         .filter((g): g is string => typeof g === 'string')
@@ -74,10 +97,23 @@ export function sanitizeDaily(raw: unknown): DailySave {
   return {
     day: int(r.day),
     guesses,
-    streak: { count, best: Math.max(count, int(s.best) ?? 0), lastDay: int(s.lastDay) },
+    streak: sanitizeStreak(r.streak),
     played,
     won: Math.min(played, int(r.won) ?? 0),
+    undo: sanitizeUndo(r.undo),
   };
+}
+
+/**
+ * Wipe a day's round so it can be played again. If that day was already
+ * counted, its effect on the streak and the played / solved record is taken
+ * back too, so replaying never counts a day twice.
+ */
+export function resetDay(daily: DailySave, day: number): DailySave {
+  const cleared = { ...daily, day, guesses: [] };
+  if (daily.undo === null || daily.undo.day !== day) return cleared;
+  const { streak, played, won } = daily.undo;
+  return { ...cleared, streak, played, won, undo: null };
 }
 
 /**

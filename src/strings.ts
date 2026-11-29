@@ -165,6 +165,9 @@ export const S = {
     shareTitle: 'Morse Daily',
     tomorrow: 'A new word lands at midnight.',
     record: (played: number, won: number) => `Played ${played} · Solved ${won}`,
+    reset: 'Reset today’s challenge',
+    resetArmed: 'Sure? Tap again to reset',
+    resetNote: 'Clears today’s guesses so you can play it again. If you already finished, today comes off your streak and record too.',
   },
   stats: {
     title: 'Stats',

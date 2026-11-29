@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../core/settings';
-import { EMPTY_DAILY, EMPTY_PROGRESS, SCHEMA_VERSION, migrate, sanitizeDaily, sanitizeProgress } from './store';
+import {
+  EMPTY_DAILY,
+  EMPTY_PROGRESS,
+  SCHEMA_VERSION,
+  migrate,
+  resetDay,
+  sanitizeDaily,
+  sanitizeProgress,
+  type DailySave,
+} from './store';
 
 describe('migrate', () => {
   it('builds a current document from nothing', () => {
@@ -51,6 +60,7 @@ describe('migrate', () => {
       streak: { count: 2, best: 5, lastDay: 20799 },
       played: 6,
       won: 5,
+      undo: null,
     });
   });
 
@@ -89,5 +99,47 @@ describe('sanitizeProgress', () => {
 
   it('drops negative and fractional numbers', () => {
     expect(sanitizeProgress({ completed: -1, bestCombo: 2.5, challengeBest: '9' })).toEqual(EMPTY_PROGRESS);
+  });
+});
+
+describe('resetDay', () => {
+  const before = { count: 2, best: 2, lastDay: 99 };
+  const finished: DailySave = {
+    day: 100,
+    guesses: ['RADAR', 'RADIO'],
+    streak: { count: 3, best: 3, lastDay: 100 },
+    played: 8,
+    won: 6,
+    undo: { day: 100, streak: before, played: 7, won: 5 },
+  };
+
+  it('takes a finished day back completely', () => {
+    expect(resetDay(finished, 100)).toEqual({
+      day: 100,
+      guesses: [],
+      streak: before,
+      played: 7,
+      won: 5,
+      undo: null,
+    });
+  });
+
+  it('only clears the guesses of a round still in progress', () => {
+    const playing: DailySave = { ...finished, guesses: ['RADAR'], undo: { ...finished.undo!, day: 98 } };
+    const reset = resetDay(playing, 100);
+    expect(reset.guesses).toEqual([]);
+    expect(reset.streak).toEqual(playing.streak);
+    expect(reset.played).toBe(8);
+  });
+
+  it('never undoes an older day', () => {
+    const reset = resetDay(finished, 101);
+    expect(reset.played).toBe(8);
+    expect(reset.undo).toEqual(finished.undo);
+  });
+
+  it('round-trips the undo point through storage', () => {
+    expect(sanitizeDaily(JSON.parse(JSON.stringify(finished)))).toEqual(finished);
+    expect(sanitizeDaily({ ...finished, undo: { day: -1 } }).undo).toBeNull();
   });
 });

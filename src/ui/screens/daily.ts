@@ -25,10 +25,11 @@ import { LIMITS, playbackTiming } from '../../core/settings';
 import { recordGuess } from '../../core/stats';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
-import { getDaily, getSettings, onSettings, setDaily, updateStats } from '../../storage/store';
+import { getDaily, getSettings, onSettings, resetDay, setDaily, updateStats } from '../../storage/store';
 import { S } from '../../strings';
 import { createCard } from '../components/card';
 import { confetti } from '../components/confetti';
+import { confirmButton } from '../components/confirmButton';
 import { slider } from '../components/controls';
 import { icon } from '../components/icons';
 import { h } from '../dom';
@@ -250,6 +251,8 @@ export const dailyScreen: Screen = (root) => {
       day: today,
       guesses,
       ...(finished && {
+        // Remember how things stood, so a reset can take this day back.
+        undo: { day: today, streak: d.streak, played: d.played, won: d.won },
         streak: recordDay(d.streak, today, isSolved(round())),
         played: d.played + 1,
         won: d.won + (isSolved(round()) ? 1 : 0),
@@ -331,10 +334,32 @@ export const dailyScreen: Screen = (root) => {
 
   if (isFinished(round())) showEnd(false);
 
-  return () => {
+  /** What the router calls on leaving. Replaced when the screen redraws itself after a reset. */
+  let cleanup = () => {
     alive = false;
     stop();
     keying.destroy();
     offSettings();
+    reset.destroy();
   };
+  const reset = confirmButton(T.reset, T.resetArmed, () => {
+    setDaily(resetDay(getDaily(), today));
+    cleanup();
+    root.replaceChildren();
+    cleanup = dailyScreen(root, []);
+  });
+  const resetBox = h(
+    'div',
+    { class: 'stack stack--tight daily__reset' },
+    reset.el,
+    h('p', { class: 'field__hint' }, T.resetNote),
+  );
+  // Only worth offering once there is something to reset.
+  resetBox.hidden = guesses.length === 0;
+  board.closest('.panel')?.append(resetBox);
+  form.addEventListener('submit', () => {
+    resetBox.hidden = guesses.length === 0;
+  });
+
+  return () => cleanup();
 };

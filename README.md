@@ -115,6 +115,11 @@ change the word for every day after it, for everyone, so a test pins the
 words already scheduled. To add words, put them at the end, mixed up rather
 than alphabetical.
 
+**Reset today's challenge** (on the Daily screen, after the first guess,
+two taps to confirm) clears today's guesses so the word can be played again.
+If the day was already finished, its effect on the streak and on the played /
+solved record is taken back as well, so a replay never counts twice.
+
 The shared result uses ● for a right letter and ▬ for a wrong one, one row per
 try, so it looks like Morse and spoils nothing.
 
