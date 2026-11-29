@@ -21,7 +21,7 @@ import {
   stepsOf,
   type Step,
 } from '../../core/progression';
-import { playbackTiming } from '../../core/settings';
+import { learnTiming } from '../../core/settings';
 import { recordGuess } from '../../core/stats';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
@@ -187,7 +187,7 @@ function messageStep(tree: TreeView, card: Card, message: string, onPass: () => 
       played = true;
       show(true);
       tree.setLabels(false);
-      playback = playOnTree(tree, buildTimeline(message, playbackTiming(getSettings())), {
+      playback = playOnTree(tree, buildTimeline(message, learnTiming(getSettings())), {
         done() {
           playback = null;
           show(false);

@@ -15,7 +15,7 @@ import type { Playback } from '../../audio/scheduler';
 import { sfx } from '../../audio/sfx';
 import { MORSE, branchOf, isLetter, pathTo, type Letter } from '../../core/morse';
 import { drillWeight, pickWeighted, scoreAnswer } from '../../core/progression';
-import { playbackTiming } from '../../core/settings';
+import { learnTiming } from '../../core/settings';
 import { recordHeard, weakness } from '../../core/stats';
 import { buildTimeline } from '../../core/timeline';
 import { getSettings, getStats, updateStats } from '../../storage/store';
@@ -134,7 +134,7 @@ export function createDrill(o: DrillOptions): Drill {
     tree.setLabels(labels);
     void unlockAudio().then(() => {
       if (!alive) return;
-      playback = playOnTree(tree, buildTimeline(letter, playbackTiming(getSettings())), {
+      playback = playOnTree(tree, buildTimeline(letter, learnTiming(getSettings())), {
         done: () => {
           playback = null;
         },

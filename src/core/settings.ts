@@ -23,6 +23,12 @@ export interface Settings {
   farnsworth: boolean;
   /** Overall speed when Farnsworth spacing is on. Never above `wpm`. */
   overallWpm: number;
+  /**
+   * Character speed for Learn and practice. Letters play this fast and the
+   * gaps stretch to `wpm` instead (Farnsworth), so each letter is learned as
+   * one sound rather than counted dot by dot.
+   */
+  learnWpm: number;
   dotDashThreshold: number;
   letterCommit: number;
   wordCommit: number;
@@ -40,6 +46,7 @@ export const LIMITS = {
   volume: { min: 0, max: 100, step: 1 },
   wpm: { min: 5, max: 30, step: 1 },
   overallWpm: { min: 3, max: 30, step: 1 },
+  learnWpm: { min: 10, max: 30, step: 1 },
   dotDashThreshold: { min: 80, max: 600, step: 10 },
   letterCommit: { min: 300, max: 2000, step: 50 },
   wordCommit: { min: 600, max: 4000, step: 50 },
@@ -57,6 +64,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   wpm: 1200 / DEFAULT_TIMING.unit,
   farnsworth: false,
   overallWpm: 8,
+  learnWpm: 18,
   dotDashThreshold: DEFAULT_TIMING.input.dotDashThreshold,
   letterCommit: DEFAULT_TIMING.input.letterCommit,
   wordCommit: DEFAULT_TIMING.input.wordCommit,
@@ -91,6 +99,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     wpm,
     farnsworth: bool(r.farnsworth, d.farnsworth),
     overallWpm: Math.min(wpm, num(r.overallWpm, 'overallWpm')),
+    learnWpm: num(r.learnWpm, 'learnWpm'),
     dotDashThreshold: num(r.dotDashThreshold, 'dotDashThreshold'),
     letterCommit,
     wordCommit: Math.max(num(r.wordCommit, 'wordCommit'), letterCommit + MIN_WORD_OVER_LETTER),
@@ -106,4 +115,13 @@ export function sanitizeSettings(raw: unknown): Settings {
 /** Practice playback timing for these settings, optionally at a different character speed. */
 export function playbackTiming(s: Settings, wpm: number = s.wpm): PlaybackTiming {
   return playbackFromWpm(wpm, s.farnsworth ? Math.min(s.overallWpm, wpm) : wpm);
+}
+
+/**
+ * Timing for Learn and practice: letters at `learnWpm` (never slower than the
+ * normal speed), gaps stretched so the overall pace is the normal speed.
+ */
+export function learnTiming(s: Settings): PlaybackTiming {
+  const charWpm = Math.max(s.learnWpm, s.wpm);
+  return playbackFromWpm(charWpm, s.wpm);
 }

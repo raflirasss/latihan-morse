@@ -344,6 +344,9 @@ export const S = {
       overall: 'Overall speed',
       readout: (dot: number, dash: number, gap: number) =>
         `dit ${dot} ms · dah ${dash} ms · between letters ${gap} ms`,
+      learnWpm: 'Learn letters at',
+      learnWpmHint:
+        'Learn and practice play each letter this fast and stretch the gaps instead (Farnsworth). Fast letters are learned by their sound, not counted dot by dot.',
       hear: 'Hear PARIS',
       stop: 'Stop',
     },

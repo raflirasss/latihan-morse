@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, LIMITS, sanitizeSettings } from './settings';
+import { DEFAULT_SETTINGS, LIMITS, learnTiming, sanitizeSettings } from './settings';
+import { playbackFromWpm } from './timing';
 
 describe('sanitizeSettings', () => {
   it('falls back to defaults for anything that is not an object', () => {
@@ -64,5 +65,24 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ keyWith: 'keyboard' }).keyWith).toBe('keyboard');
     expect(sanitizeSettings({ keyWith: 'feet' }).keyWith).toBe('mouse');
     expect(sanitizeSettings({ keyWith: 1 }).keyWith).toBe('mouse');
+  });
+});
+
+describe('learnTiming', () => {
+  it('plays letters fast and stretches the gaps to the normal speed (Farnsworth)', () => {
+    const t = learnTiming(DEFAULT_SETTINGS); // letters at 18, overall 12
+    expect(t.dot).toBeCloseTo(1200 / 18);
+    expect(t).toEqual(playbackFromWpm(18, 12));
+    expect(t.letterGap).toBeGreaterThan(playbackFromWpm(18).letterGap);
+  });
+
+  it('never plays letters slower than the normal speed', () => {
+    const t = learnTiming(sanitizeSettings({ wpm: 25, learnWpm: 15 }));
+    expect(t).toEqual(playbackFromWpm(25));
+  });
+
+  it('defaults to 18 WPM letters and keeps the setting in range', () => {
+    expect(DEFAULT_SETTINGS.learnWpm).toBe(18);
+    expect(sanitizeSettings({ learnWpm: 99 }).learnWpm).toBe(LIMITS.learnWpm.max);
   });
 });

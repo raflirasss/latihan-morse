@@ -175,6 +175,7 @@ export const settingsScreen: Screen = (root) => {
         range('wpm', T.speed.wpm, T.wpm).el,
         flip('farnsworth', T.speed.farnsworth, T.speed.farnsworthHint),
         overall.el,
+        range('learnWpm', T.speed.learnWpm, T.wpm, T.speed.learnWpmHint).el,
         readout,
         hear,
       ),

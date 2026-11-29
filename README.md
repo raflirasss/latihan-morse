@@ -91,6 +91,10 @@ tapping, typing, or keying it back), then Send (key the letter shown), then the
 secret message where there is one. A step passes when its bar is full: a right
 answer adds a point, a miss takes one back.
 
+Learn and Mixed practice play letters at the **Learn letters at** speed
+(18 WPM by default, Settings > Playback speed) with the gaps stretched to your
+normal speed: Farnsworth timing, so letters are learned as whole sounds.
+
 Questions are picked by weight. A letter's weight comes from your stats
 (`weakness` in `core/stats.ts`: missed often, or keyed slower than your other
 letters, means heavier) and is boosted while the letter is new. The same
