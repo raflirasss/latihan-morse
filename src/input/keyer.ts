@@ -12,6 +12,8 @@ export interface KeyerHandlers {
   onRelease(t: number): void;
   /** The press was interrupted (focus lost, pointer cancelled). Nothing was keyed. */
   onCancel(t: number): void;
+  /** "Send it now": a right-click on a key area, or the right arrow key. */
+  onCommit?(t: number): void;
 }
 
 export interface Keyer {
@@ -23,6 +25,8 @@ export interface Keyer {
 /** Focused controls keep their own Space / Enter behaviour, unless they are the key. */
 const OWN_KEYS = 'input, textarea, select, button, a[href], [role="switch"], [contenteditable]';
 const KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
+/** Sends the letter (or ends the word) without waiting for the pause. */
+const COMMIT_KEYS = new Set(['ArrowRight']);
 
 /** Event time on the performance.now() timeline, with a guard for odd browsers. */
 function stamp(e: Event): number {
@@ -66,6 +70,14 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
   // Keyboard
   cleanups.push(
     listen(window, 'keydown', (e) => {
+      if (handlers.onCommit && COMMIT_KEYS.has(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Arrow keys move the caret in text fields and sliders; leave those alone.
+        const el = e.target instanceof Element ? e.target : null;
+        if (el?.closest('input, textarea, select, [contenteditable]')) return;
+        e.preventDefault();
+        handlers.onCommit(stamp(e));
+        return;
+      }
       if (!KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
       const id = `key:${e.code}`;
       if (e.repeat) {
@@ -97,6 +109,12 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
 
     const offs = [
       listen(el, 'pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button === 2) {
+          // Right-click: send what is keyed so far, now.
+          e.preventDefault();
+          handlers.onCommit?.(stamp(e));
+          return;
+        }
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (e.target instanceof Element && e.target.closest('[data-no-key]')) return;
         e.preventDefault(); // no text selection, no focus theft, no ghost mouse events
@@ -111,7 +129,7 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
       listen(el, 'pointercancel', (e) => drop(id(e), stamp(e))),
       // Safety net: capture lost without an up (element removed, browser quirk).
       listen(el, 'lostpointercapture', (e) => up(id(e), stamp(e))),
-      // A long press is a dah, not a request for the context menu.
+      // A long press is a dah, and a right-click is "send": never the context menu.
       listen(el, 'contextmenu', (e) => e.preventDefault()),
     ];
     const off = () => {

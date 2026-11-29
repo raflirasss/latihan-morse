@@ -8,6 +8,7 @@
 import { keyDown, keyUp } from '../audio/tone';
 import {
   cancel,
+  commit,
   initialState,
   isIdle,
   press,
@@ -161,6 +162,9 @@ export function createKeying(tree: TreeView, on: KeyingHandlers = {}): Keying {
       on.onDown?.(false);
       silence();
       run((s) => cancel(s, t), t);
+    },
+    onCommit(t) {
+      run((s, cfg) => commit(s, t, cfg), t);
     },
   });
 

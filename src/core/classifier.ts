@@ -147,6 +147,34 @@ export function release(s: ClassifierState, t: number, cfg: ClassifierConfig): S
   return { state: { ...settled, ...up, code }, events };
 }
 
+/**
+ * "Send it now", for when waiting for the pause is too slow. With a letter
+ * half keyed, it commits that letter at once; with nothing pending, it ends
+ * the word at once. Ignored while the key is down.
+ *
+ * After a forced letter the word still closes by itself after `wordCommit` of
+ * silence, exactly as if the letter had committed on its own.
+ */
+export function commit(s: ClassifierState, t: number, cfg: ClassifierConfig): Step {
+  if (s.pressedAt !== null) return { state: s, events: [] };
+  const events: ClassifierEvent[] = [];
+  const settled = settle(s, t, cfg, events);
+
+  if (settled.code !== ROOT) {
+    const letter = letterAt(settled.code);
+    if (letter !== null) events.push({ type: 'letter', letter, code: settled.code });
+    return {
+      state: { ...settled, code: ROOT, wordOpen: letter !== null || settled.wordOpen },
+      events,
+    };
+  }
+  if (settled.wordOpen) {
+    events.push({ type: 'space' });
+    return { state: { ...settled, wordOpen: false, lastReleaseAt: null }, events };
+  }
+  return { state: settled, events };
+}
+
 /** Drop the press in progress without keying anything. */
 export function cancel(s: ClassifierState, t: number): Step {
   if (s.pressedAt === null) return { state: s, events: [] };

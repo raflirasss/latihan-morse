@@ -44,6 +44,16 @@ src/
 The classifier never reads the clock. It is handed timestamps, so its tests run
 on made-up timelines.
 
+## Keying
+
+- Press and release the card, the KEY button, Space or Enter: short is a dit,
+  long is a dah.
+- Stay off the key and the letter commits by itself after the letter pause
+  (600 ms by default), then a space after the word pause.
+- Too slow? **Right-click** (or press **→**) sends the letter at once. Press
+  it again with nothing pending and the word ends at once. This works
+  everywhere you key: Play, Translate, Daily, Learn and Challenge.
+
 ## Status
 
 Built:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cancel,
+  commit,
   initialState,
   isIdle,
   press,
@@ -14,7 +15,7 @@ import { DEFAULT_TIMING } from './timing';
 
 const CFG = DEFAULT_TIMING.input; // threshold 200, letter 600, word 1400
 
-type Action = ['press' | 'release' | 'tick' | 'cancel', number];
+type Action = ['press' | 'release' | 'tick' | 'cancel' | 'commit', number];
 
 /** Drive the classifier with a fake timeline and collect everything it emits. */
 function run(actions: Action[], from: ClassifierState = initialState()) {
@@ -28,7 +29,9 @@ function run(actions: Action[], from: ClassifierState = initialState()) {
           ? release(state, t, CFG)
           : kind === 'cancel'
             ? cancel(state, t)
-            : tick(state, t, CFG);
+            : kind === 'commit'
+              ? commit(state, t, CFG)
+              : tick(state, t, CFG);
     state = step.state;
     events.push(...step.events);
   }
@@ -287,5 +290,52 @@ describe('isIdle', () => {
     const committed = run([['tick', 80 + 600]], keyed.state);
     expect(isIdle(committed.state)).toBe(false); // space pending
     expect(isIdle(run([['tick', 80 + 1400]], committed.state).state)).toBe(true);
+  });
+});
+
+describe('commit (send it now)', () => {
+  it('commits a half-keyed letter at once, long before the pause', () => {
+    const { actions, end } = key('.-..');
+    const { events, state } = run([...actions, ['commit', end + 20]]);
+    expect(events.at(-1)).toEqual({ type: 'letter', letter: 'L', code: '.-..' });
+    expect(state.code).toBe('');
+  });
+
+  it('does not commit the same letter again when the pause comes', () => {
+    const { actions, end } = key('-');
+    const { events } = run([...actions, ['commit', end + 10], ['tick', end + 700]]);
+    expect(letters(events)).toBe('T');
+  });
+
+  it('ends the word at once when nothing is pending', () => {
+    const { actions, end } = key('..');
+    const { events, state } = run([...actions, ['commit', end + 10], ['commit', end + 30]]);
+    expect(letters(events)).toBe('I ');
+    expect(isIdle(state)).toBe(true);
+  });
+
+  it('still closes the word by itself after a forced letter', () => {
+    const { actions, end } = key('--');
+    expect(letters(run([...actions, ['commit', end + 10], ['tick', end + 1400]]).events)).toBe('M ');
+  });
+
+  it('lets fast keying go letter, commit, letter with no waiting at all', () => {
+    const h = key('....');
+    const i = key('..', h.end + 60);
+    const { events } = run([...h.actions, ['commit', h.end + 30], ...i.actions, ['commit', i.end + 30], ['commit', i.end + 50]]);
+    expect(letters(events)).toBe('HI ');
+  });
+
+  it('does nothing while the key is held, or with nothing keyed', () => {
+    const held = run([['press', 0]]);
+    expect(commit(held.state, 50, CFG)).toEqual({ state: held.state, events: [] });
+    expect(run([['commit', 0], ['commit', 10]]).events).toEqual([]);
+  });
+
+  it('settles anything already due first', () => {
+    const { actions, end } = key('.');
+    // The letter is long overdue; commit then only has the word left to end.
+    const { events } = run([...actions, ['commit', end + 900]]);
+    expect(letters(events)).toBe('E ');
   });
 });
