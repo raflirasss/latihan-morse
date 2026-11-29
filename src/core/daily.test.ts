@@ -13,6 +13,7 @@ import {
   puzzleNumber,
   recordDay,
   shareText,
+  wordForRound,
   streakOn,
   wordForDay,
 } from './daily';
@@ -174,5 +175,36 @@ describe('streaks', () => {
     expect(streakOn(s, d + 1)).toBe(1);
     expect(streakOn(s, d + 2)).toBe(0);
     expect(streakOn(NO_STREAK, d)).toBe(0);
+  });
+});
+
+describe('extra rounds', () => {
+  const day = LAUNCH_DAY + 10;
+
+  it('round 0 is the real daily', () => {
+    expect(wordForRound(day, 0)).toBe(wordForDay(day));
+  });
+
+  it('gives a new word every round, never the daily, all different', () => {
+    const words = Array.from({ length: 50 }, (_, r) => wordForRound(day, r));
+    expect(new Set(words).size).toBe(50);
+  });
+
+  it('visits the whole list before repeating', () => {
+    const n = DAILY_ORDER.length;
+    const words = new Set(Array.from({ length: n }, (_, r) => wordForRound(day, r)));
+    expect(words.size).toBe(n);
+    expect(wordForRound(day, n)).toBe(wordForDay(day));
+  });
+
+  it('is the same on every device: same day and round, same word', () => {
+    expect(wordForRound(day, 3)).toBe(wordForRound(day, 3));
+    expect(wordForRound(day, 3)).not.toBe(wordForRound(day + 1, 3));
+  });
+
+  it('marks extra rounds in the shared result', () => {
+    const text = shareText(5, { answer: 'OWL', guesses: ['OWL'] }, 2);
+    expect(text.split('\n')[0]).toBe('Morse Daily #5 extra 2 1/5');
+    expect(shareText(5, { answer: 'OWL', guesses: ['OWL'] }).split('\n')[0]).toBe('Morse Daily #5 1/5');
   });
 });

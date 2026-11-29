@@ -12,14 +12,6 @@ import { sanitizeStats, type StatsData } from '../core/stats';
 const KEY = 'morse-code-trainer';
 export const SCHEMA_VERSION = 3;
 
-/** The daily record as it stood before a day was counted, so that day can be undone. */
-export interface DailyUndo {
-  day: number;
-  streak: Streak;
-  played: number;
-  won: number;
-}
-
 export interface DailySave {
   /** The day the guesses belong to. */
   day: number | null;
@@ -28,8 +20,11 @@ export interface DailySave {
   /** Days finished, and days solved, ever. */
   played: number;
   won: number;
-  /** Saved when a day is finished: what to go back to if it is reset. */
-  undo: DailyUndo | null;
+  /**
+   * Which round of `day` the guesses belong to. 0 is the real daily; every
+   * "new word" adds one. Only round 0 counts towards the streak and record.
+   */
+  round: number;
 }
 
 export interface ProgressSave {
@@ -63,7 +58,7 @@ export function sanitizeProgress(raw: unknown): ProgressSave {
   };
 }
 
-export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0, undo: null };
+export const EMPTY_DAILY: DailySave = { day: null, guesses: [], streak: NO_STREAK, played: 0, won: 0, round: 0 };
 
 const int = (v: unknown, min = 0): number | null =>
   typeof v === 'number' && Number.isInteger(v) && v >= min ? v : null;
@@ -72,15 +67,6 @@ function sanitizeStreak(raw: unknown): Streak {
   const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const count = int(s.count) ?? 0;
   return { count, best: Math.max(count, int(s.best) ?? 0), lastDay: int(s.lastDay) };
-}
-
-function sanitizeUndo(raw: unknown): DailyUndo | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const r = raw as Record<string, unknown>;
-  const day = int(r.day);
-  if (day === null) return null;
-  const played = int(r.played) ?? 0;
-  return { day, streak: sanitizeStreak(r.streak), played, won: Math.min(played, int(r.won) ?? 0) };
 }
 
 export function sanitizeDaily(raw: unknown): DailySave {
@@ -100,20 +86,18 @@ export function sanitizeDaily(raw: unknown): DailySave {
     streak: sanitizeStreak(r.streak),
     played,
     won: Math.min(played, int(r.won) ?? 0),
-    undo: sanitizeUndo(r.undo),
+    round: int(r.round) ?? 0,
   };
 }
 
 /**
- * Wipe a day's round so it can be played again. If that day was already
- * counted, its effect on the streak and the played / solved record is taken
- * back too, so replaying never counts a day twice.
+ * Move on to a new word for the day: the next round, with no guesses yet.
+ * The streak and record are left alone; whatever the real daily (round 0)
+ * earned stays earned, and extra rounds never count.
  */
-export function resetDay(daily: DailySave, day: number): DailySave {
-  const cleared = { ...daily, day, guesses: [] };
-  if (daily.undo === null || daily.undo.day !== day) return cleared;
-  const { streak, played, won } = daily.undo;
-  return { ...cleared, streak, played, won, undo: null };
+export function nextRound(daily: DailySave, day: number): DailySave {
+  const round = daily.day === day ? daily.round + 1 : 1;
+  return { ...daily, day, guesses: [], round };
 }
 
 /**

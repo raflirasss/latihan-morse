@@ -38,8 +38,25 @@ export function puzzleNumber(day: number): number {
 export const DAILY_ORDER: readonly string[] = DAILY_WORDS;
 
 export function wordForDay(day: number): string {
+  return wordForRound(day, 0);
+}
+
+/**
+ * Stride between extra rounds. A prime that does not divide the list length,
+ * so extra rounds 1, 2, 3, ... visit every other word once before repeating,
+ * and the early ones land months away from the days they are scheduled for.
+ */
+const EXTRA_STRIDE = 397;
+
+/**
+ * The word for a round of a day. Round 0 is the real daily, the same for
+ * everyone. Rounds 1, 2, ... are extra words for whoever asks for a new one;
+ * they never repeat the daily or each other (until the whole list is used).
+ */
+export function wordForRound(day: number, round: number): string {
   const n = DAILY_ORDER.length;
-  const index = (((day - LAUNCH_DAY) % n) + n) % n;
+  const base = (((day - LAUNCH_DAY) % n) + n) % n;
+  const index = (base + Math.max(0, Math.floor(round)) * EXTRA_STRIDE) % n;
   return DAILY_ORDER[index]!;
 }
 
@@ -72,7 +89,7 @@ export function isFinished(round: DailyRound): boolean {
  * The shareable result. A hit is ●, a miss is ▬, one row per guess. It looks
  * like Morse and gives nothing away about the word.
  */
-export function shareText(number: number, round: DailyRound): string {
+export function shareText(number: number, round: DailyRound, extra = 0): string {
   const solved = isSolved(round);
   const used = solved ? round.guesses.indexOf(round.answer) + 1 : 'X';
   const rows = round.guesses
@@ -82,7 +99,8 @@ export function shareText(number: number, round: DailyRound): string {
         .map((mark) => (mark === 'hit' ? '●' : '▬'))
         .join(''),
     );
-  return [`Morse Daily #${number} ${used}/${DAILY_ATTEMPTS}`, ...rows].join('\n');
+  const title = extra > 0 ? `Morse Daily #${number} extra ${extra}` : `Morse Daily #${number}`;
+  return [`${title} ${used}/${DAILY_ATTEMPTS}`, ...rows].join('\n');
 }
 
 export interface Streak {

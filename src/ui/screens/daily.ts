@@ -18,14 +18,14 @@ import {
   recordDay,
   shareText,
   streakOn,
-  wordForDay,
+  wordForRound,
   type DailyRound,
 } from '../../core/daily';
 import { LIMITS, playbackTiming } from '../../core/settings';
 import { recordGuess } from '../../core/stats';
 import { buildTimeline } from '../../core/timeline';
 import type { Screen } from '../../router';
-import { getDaily, getSettings, onSettings, resetDay, setDaily, updateStats } from '../../storage/store';
+import { getDaily, getSettings, nextRound, onSettings, setDaily, updateStats } from '../../storage/store';
 import { S } from '../../strings';
 import { createCard } from '../components/card';
 import { confetti } from '../components/confetti';
@@ -42,15 +42,17 @@ const T = S.daily;
 
 export const dailyScreen: Screen = (root) => {
   const today = localDay(new Date());
-  const answer = wordForDay(today);
   const number = puzzleNumber(today);
 
-  // Guesses from an earlier day are history; today starts clean.
+  // Guesses from an earlier day are history; today starts clean, on the real daily.
   let saved = getDaily();
   if (saved.day !== today) {
-    saved = { ...saved, day: today, guesses: [] };
+    saved = { ...saved, day: today, guesses: [], round: 0 };
     setDaily(saved);
   }
+  /** 0 is the real daily; 1, 2, ... are extra words asked for with "New word". */
+  const extra = saved.round;
+  const answer = wordForRound(today, extra);
   let guesses = [...saved.guesses];
   const round = (): DailyRound => ({ guesses, answer });
 
@@ -193,7 +195,7 @@ export const dailyScreen: Screen = (root) => {
   );
 
   shareBtn.addEventListener('click', () => {
-    const text = shareText(number, round());
+    const text = shareText(number, round(), extra);
     const url = `${location.href.split('#')[0]}#/daily`;
     void shareOrCopy({ title: T.shareTitle, text, url }, `${text}\n${url}`).then((outcome) => {
       if (outcome === 'shared') shareStatus.textContent = T.shared;
@@ -226,7 +228,8 @@ export const dailyScreen: Screen = (root) => {
       done.focus({ preventScroll: true });
       if (solved) {
         sfx.chime();
-        confetti(card.el.getBoundingClientRect());
+        // Confetti is for the real daily; an extra word gets the chime only.
+        if (extra === 0) confetti(card.el.getBoundingClientRect());
       }
     }
   }
@@ -250,9 +253,8 @@ export const dailyScreen: Screen = (root) => {
       ...d,
       day: today,
       guesses,
-      ...(finished && {
-        // Remember how things stood, so a reset can take this day back.
-        undo: { day: today, streak: d.streak, played: d.played, won: d.won },
+      // Only the real daily counts; extra words are just for fun.
+      ...(finished && extra === 0 && {
         streak: recordDay(d.streak, today, isSolved(round())),
         played: d.played + 1,
         won: d.won + (isSolved(round()) ? 1 : 0),
@@ -314,8 +316,8 @@ export const dailyScreen: Screen = (root) => {
         h(
           'header',
           { class: 'page__head' },
-          h('div', { class: 'page__title-row' }, h('h1', {}, T.title(number)), streakChip),
-          h('p', {}, T.lead),
+          h('div', { class: 'page__title-row' }, h('h1', {}, extra > 0 ? T.titleExtra(number, extra) : T.title(number)), streakChip),
+          h('p', {}, extra > 0 ? T.leadExtra : T.lead),
         ),
       ),
       card.el,
@@ -343,7 +345,7 @@ export const dailyScreen: Screen = (root) => {
     reset.destroy();
   };
   const reset = confirmButton(T.reset, T.resetArmed, () => {
-    setDaily(resetDay(getDaily(), today));
+    setDaily(nextRound(getDaily(), today));
     cleanup();
     root.replaceChildren();
     cleanup = dailyScreen(root, []);

@@ -5,7 +5,7 @@ import {
   EMPTY_PROGRESS,
   SCHEMA_VERSION,
   migrate,
-  resetDay,
+  nextRound,
   sanitizeDaily,
   sanitizeProgress,
   type DailySave,
@@ -60,7 +60,7 @@ describe('migrate', () => {
       streak: { count: 2, best: 5, lastDay: 20799 },
       played: 6,
       won: 5,
-      undo: null,
+      round: 0,
     });
   });
 
@@ -102,44 +102,27 @@ describe('sanitizeProgress', () => {
   });
 });
 
-describe('resetDay', () => {
-  const before = { count: 2, best: 2, lastDay: 99 };
+describe('nextRound', () => {
   const finished: DailySave = {
     day: 100,
     guesses: ['RADAR', 'RADIO'],
     streak: { count: 3, best: 3, lastDay: 100 },
     played: 8,
     won: 6,
-    undo: { day: 100, streak: before, played: 7, won: 5 },
+    round: 0,
   };
 
-  it('takes a finished day back completely', () => {
-    expect(resetDay(finished, 100)).toEqual({
-      day: 100,
-      guesses: [],
-      streak: before,
-      played: 7,
-      won: 5,
-      undo: null,
-    });
+  it('moves to a fresh round and leaves the streak and record alone', () => {
+    expect(nextRound(finished, 100)).toEqual({ ...finished, guesses: [], round: 1 });
+    expect(nextRound({ ...finished, round: 4 }, 100).round).toBe(5);
   });
 
-  it('only clears the guesses of a round still in progress', () => {
-    const playing: DailySave = { ...finished, guesses: ['RADAR'], undo: { ...finished.undo!, day: 98 } };
-    const reset = resetDay(playing, 100);
-    expect(reset.guesses).toEqual([]);
-    expect(reset.streak).toEqual(playing.streak);
-    expect(reset.played).toBe(8);
+  it('starts at round 1 on a day with no save yet', () => {
+    expect(nextRound({ ...finished, day: 99, round: 7 }, 100)).toMatchObject({ day: 100, round: 1, guesses: [] });
   });
 
-  it('never undoes an older day', () => {
-    const reset = resetDay(finished, 101);
-    expect(reset.played).toBe(8);
-    expect(reset.undo).toEqual(finished.undo);
-  });
-
-  it('round-trips the undo point through storage', () => {
-    expect(sanitizeDaily(JSON.parse(JSON.stringify(finished)))).toEqual(finished);
-    expect(sanitizeDaily({ ...finished, undo: { day: -1 } }).undo).toBeNull();
+  it('keeps the round through storage, and repairs a bad one', () => {
+    expect(sanitizeDaily(JSON.parse(JSON.stringify({ ...finished, round: 2 }))).round).toBe(2);
+    expect(sanitizeDaily({ ...finished, round: -3 }).round).toBe(0);
   });
 });

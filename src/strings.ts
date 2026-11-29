@@ -137,6 +137,8 @@ export const S = {
   },
   daily: {
     title: (n: number) => `Daily #${n}`,
+    titleExtra: (n: number, extra: number) => `Daily #${n} · Extra ${extra}`,
+    leadExtra: 'An extra word, just for you. Same rules, five tries. It doesn’t touch your streak or record.',
     lead: 'One word, the same for everyone today. Listen, then guess. Five tries.',
     streak: (now: number, best: number) => `Streak ${now} · Best ${best}`,
     letters: (n: number) => `${n} letters`,
@@ -165,9 +167,9 @@ export const S = {
     shareTitle: 'Morse Daily',
     tomorrow: 'A new word lands at midnight.',
     record: (played: number, won: number) => `Played ${played} · Solved ${won}`,
-    reset: 'Reset today’s challenge',
-    resetArmed: 'Sure? Tap again to reset',
-    resetNote: 'Clears today’s guesses so you can play it again. If you already finished, today comes off your streak and record too.',
+    reset: 'New word',
+    resetArmed: 'Sure? Tap again for a new word',
+    resetNote: 'Swaps in a different word to play. Extra words are just for fun: your streak and record only count today’s daily.',
   },
   stats: {
     title: 'Stats',
