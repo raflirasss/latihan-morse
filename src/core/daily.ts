@@ -1,7 +1,8 @@
 /**
  * The daily challenge: one word per calendar day, the same for everyone, with
- * no server. The word is picked from a bundled list by the local date, so two
- * people who open the app on the same date get the same word wherever they are.
+ * no server. Day N since launch plays word N of the bundled list (kept in play
+ * order, append-only), so two people who open the app on the same date get the
+ * same word wherever they are.
  *
  * Everything here is pure: dates come in as numbers, never from the clock.
  */
@@ -29,28 +30,12 @@ export function puzzleNumber(day: number): number {
   return day - LAUNCH_DAY + 1;
 }
 
-/** Small, fast, seeded PRNG (mulberry32). Same seed, same sequence, on every device. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** The bundled list in a fixed shuffled order, so neighbouring days are not alphabetical. */
-export const DAILY_ORDER: readonly string[] = (() => {
-  const words = [...DAILY_WORDS];
-  const rand = mulberry32(0x6d6f7273); // "mors"
-  for (let i = words.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [words[i], words[j]] = [words[j]!, words[i]!];
-  }
-  return words;
-})();
+/**
+ * The schedule. The list is stored already in play order, so growing it at
+ * the end never moves a word that is already scheduled (a shuffle at load
+ * time would reshuffle everyone's words on every addition).
+ */
+export const DAILY_ORDER: readonly string[] = DAILY_WORDS;
 
 export function wordForDay(day: number): string {
   const n = DAILY_ORDER.length;

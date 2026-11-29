@@ -23,16 +23,38 @@ describe('word list', () => {
     for (const word of DAILY_WORDS) expect(word).toMatch(/^[A-Z]{3,6}$/);
   });
 
-  it('has no duplicates and enough words for a year', () => {
+  it('has no duplicates and enough words for two years', () => {
     expect(new Set(DAILY_WORDS).size).toBe(DAILY_WORDS.length);
-    expect(DAILY_WORDS.length).toBeGreaterThanOrEqual(365);
+    expect(DAILY_WORDS.length).toBeGreaterThanOrEqual(730);
   });
 
-  it('is shuffled into a fixed order that keeps every word', () => {
-    expect([...DAILY_ORDER].sort()).toEqual([...DAILY_WORDS].sort());
-    expect(DAILY_ORDER).not.toEqual(DAILY_WORDS);
-    // Pinned so a change to the shuffle (which would change everyone's word) fails loudly.
-    expect(DAILY_ORDER.slice(0, 3)).toMatchSnapshot();
+  it('plays in list order, starting with SOLAR on day one', () => {
+    expect(DAILY_ORDER).toBe(DAILY_WORDS);
+    expect(DAILY_ORDER[0]).toBe('SOLAR');
+  });
+
+  it('is not alphabetical, so neighbouring days feel random', () => {
+    const sorted = [...DAILY_WORDS].sort();
+    const sameSpot = DAILY_WORDS.filter((w, i) => sorted[i] === w).length;
+    expect(sameSpot).toBeLessThan(DAILY_WORDS.length / 20);
+  });
+
+  /**
+   * Append-only: the words already scheduled must never change, or everyone's
+   * daily word would. Adding words at the end keeps this passing. If it fails,
+   * a scheduled word was edited, removed or moved: undo that instead of
+   * updating these numbers.
+   */
+  it('never changes a word that is already scheduled', () => {
+    const PINNED = 916;
+    const PINNED_HASH = 5716592;
+    let h = 0x811c9dc5;
+    for (const ch of DAILY_WORDS.slice(0, PINNED).join(',')) {
+      h ^= ch.charCodeAt(0);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    expect(DAILY_WORDS.length).toBeGreaterThanOrEqual(PINNED);
+    expect(h).toBe(PINNED_HASH);
   });
 });
 

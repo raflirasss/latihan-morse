@@ -105,11 +105,15 @@ cannot spoil it.
 
 ## Daily challenge
 
-One word a day from `src/core/words.ts`, picked by the local calendar date
-from a fixed shuffle of the list, so everyone gets the same word on the same
-date with no server. Daily #1 was 29 November 2026. The list has enough words
-for well over a year before it repeats. Changing the list or the shuffle seed
-changes everyone's word, so a snapshot test pins the order.
+One word a day from `src/core/words.ts` (916 words, about two and a half
+years before it wraps round). The list is stored in play order: day N since
+launch plays word N, so everyone gets the same word on the same date with no
+server. Daily #1 was 29 November 2026.
+
+The list is **append-only**. Editing, removing or reordering a word would
+change the word for every day after it, for everyone, so a test pins the
+words already scheduled. To add words, put them at the end, mixed up rather
+than alphabetical.
 
 The shared result uses ● for a right letter and ▬ for a wrong one, one row per
 try, so it looks like Morse and spoils nothing.
