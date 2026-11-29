@@ -51,7 +51,10 @@ on made-up timelines.
 - Stay off the key and the letter commits by itself after the letter pause
   (600 ms by default), then a space after the word pause.
 - Too slow? **Right-click** (or press **→**) sends the letter at once. Press
-  it again with nothing pending and the word ends at once. This works
+  it again with nothing pending and the word ends at once.
+- On a phone, **tap with two fingers** for the same thing. The fingers must
+  land within 120 ms of each other; a second finger touching down while the
+  first is already holding a dah is ignored, so it never breaks a dah. This works
   everywhere you key: Play, Translate, Daily, Learn and Challenge.
 
 ## Status

@@ -12,7 +12,7 @@ export interface KeyerHandlers {
   onRelease(t: number): void;
   /** The press was interrupted (focus lost, pointer cancelled). Nothing was keyed. */
   onCancel(t: number): void;
-  /** "Send it now": a right-click on a key area, or the right arrow key. */
+  /** "Send it now": a right-click or a two-finger tap on a key area, or the right arrow key. */
   onCommit?(t: number): void;
 }
 
@@ -28,6 +28,26 @@ const KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
 /** Sends the letter (or ends the word) without waiting for the pause. */
 const COMMIT_KEYS = new Set(['ArrowRight']);
 
+/**
+ * Two fingers landing this close together are one gesture ("send"), not two
+ * presses. A second finger arriving later, while the first holds a dah, is
+ * just ignored, as before.
+ */
+export const TWO_FINGER_MS = 120;
+
+/**
+ * The finger a new touch pairs with into a two-finger tap: one still down
+ * that landed at most TWO_FINGER_MS earlier. Pure, so it can be tested.
+ */
+export function twoFingerPartner(
+  downs: ReadonlyMap<string, number>,
+  t: number,
+  windowMs: number = TWO_FINGER_MS,
+): string | null {
+  for (const [id, at] of downs) if (t - at >= 0 && t - at <= windowMs) return id;
+  return null;
+}
+
 /** Event time on the performance.now() timeline, with a guard for odd browsers. */
 function stamp(e: Event): number {
   const now = performance.now();
@@ -37,6 +57,10 @@ function stamp(e: Event): number {
 export function createKeyer(handlers: KeyerHandlers): Keyer {
   const sources = new Set<string>();
   const cleanups: Array<() => void> = [];
+  /** Touches currently down on a key area, with when they landed. */
+  const touches = new Map<string, number>();
+  /** Fingers that made up a two-finger tap: their lifting means nothing. */
+  const gesture = new Set<string>();
 
   const down = (id: string, t: number) => {
     if (sources.has(id)) return;
@@ -52,6 +76,8 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
     if (sources.size === 0) handlers.onCancel(t);
   };
   const dropAll = () => {
+    touches.clear();
+    gesture.clear();
     if (sources.size === 0) return;
     sources.clear();
     handlers.onCancel(performance.now());
@@ -103,6 +129,12 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
   document.addEventListener('visibilitychange', onVisibility);
   cleanups.push(() => document.removeEventListener('visibilitychange', onVisibility));
 
+  /** A finger lifted. True if it belonged to a two-finger tap (and is now forgotten). */
+  function settleGesture(pointer: string): boolean {
+    touches.delete(pointer);
+    return gesture.delete(pointer);
+  }
+
   function addArea(el: HTMLElement): () => void {
     el.dataset.keyArea = '';
     const id = (e: PointerEvent) => `pointer:${e.pointerId}`;
@@ -118,6 +150,20 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (e.target instanceof Element && e.target.closest('[data-no-key]')) return;
         e.preventDefault(); // no text selection, no focus theft, no ghost mouse events
+        if (e.pointerType === 'touch' && handlers.onCommit) {
+          const t = stamp(e);
+          const partner = twoFingerPartner(touches, t);
+          if (partner !== null) {
+            // Two fingers at once: the first finger's press never happened; send now.
+            touches.delete(partner);
+            gesture.add(partner);
+            gesture.add(id(e));
+            drop(partner, t);
+            handlers.onCommit(t);
+            return;
+          }
+          touches.set(id(e), t);
+        }
         try {
           el.setPointerCapture(e.pointerId);
         } catch {
@@ -125,10 +171,19 @@ export function createKeyer(handlers: KeyerHandlers): Keyer {
         }
         down(id(e), stamp(e));
       }),
-      listen(el, 'pointerup', (e) => up(id(e), stamp(e))),
-      listen(el, 'pointercancel', (e) => drop(id(e), stamp(e))),
+      listen(el, 'pointerup', (e) => {
+        if (settleGesture(id(e))) return;
+        up(id(e), stamp(e));
+      }),
+      listen(el, 'pointercancel', (e) => {
+        if (settleGesture(id(e))) return;
+        drop(id(e), stamp(e));
+      }),
       // Safety net: capture lost without an up (element removed, browser quirk).
-      listen(el, 'lostpointercapture', (e) => up(id(e), stamp(e))),
+      listen(el, 'lostpointercapture', (e) => {
+        if (settleGesture(id(e))) return;
+        up(id(e), stamp(e));
+      }),
       // A long press is a dah, and a right-click is "send": never the context menu.
       listen(el, 'contextmenu', (e) => e.preventDefault()),
     ];

@@ -35,7 +35,7 @@ export const S = {
     helpLabel: 'Play HELP, the way the card keys it',
     stopLabel: 'Stop playing HELP',
     labels: 'Letters',
-    hint: 'The whole card is a key. So are Space and Enter. In a hurry? Right-click or → sends the letter at once; again for a space.',
+    hint: 'The whole card is a key. So are Space and Enter. In a hurry? Right-click, → or a two-finger tap sends the letter at once; again for a space.',
   },
   eggs: {
     sosStop: 'SOS received. Tap anywhere to stop.',
