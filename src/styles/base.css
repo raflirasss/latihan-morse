@@ -240,6 +240,70 @@ button {
   }
 }
 
+/* Welcome gate */
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  /* Solid, no blur: the app is just dimmed under a cream wash. */
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+.welcome__card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 420px);
+  padding: 26px 22px 24px;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  border-radius: 28px;
+  box-shadow: var(--drop-big);
+  text-align: center;
+  animation: welcome-in 360ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes welcome-in {
+  from { transform: translateY(16px) scale(0.94); opacity: 0; }
+}
+
+.welcome__mark {
+  width: 64px;
+  height: 64px;
+}
+
+.welcome__title {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.welcome__by {
+  color: var(--ink-soft);
+}
+
+.welcome__by a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.welcome__lang {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.welcome__start {
+  width: 100%;
+  min-height: 60px;
+  font-size: 22px;
+  border-radius: 18px;
+}
+
 /* Credits */
 
 .credits {

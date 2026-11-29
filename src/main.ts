@@ -20,6 +20,7 @@ import { startRouter, type Screen } from './router';
 import { getSettings, onSettings } from './storage/store';
 import { LANG, S } from './strings';
 import { h, svg } from './ui/dom';
+import { showWelcome } from './ui/components/welcome';
 import { setReduceMotion } from './ui/motion';
 import { challengeScreen } from './ui/screens/challenge';
 import { dailyScreen } from './ui/screens/daily';
@@ -179,6 +180,7 @@ function start(): void {
 }
 
 start();
+showWelcome(document.querySelector<HTMLElement>('#app')!);
 
 // Offline support. Only in the built app: a service worker in dev would serve stale code.
 if (import.meta.env.PROD) registerSW({ immediate: true });

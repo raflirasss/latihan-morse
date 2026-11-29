@@ -200,6 +200,14 @@ scrambled so the answer cannot be read off the address bar, and carries a
 checksum so a cut-off link is reported as broken. It is not encryption; anyone
 who reads the source can decode it.
 
+## Welcome
+
+Every visit opens with a welcome card: who made the project, a language
+choice (picking one reloads the app in it, card included), and Start. Start
+goes to Play, or to the page the link pointed at (a secret message, the
+daily), and doubles as the gesture that wakes the audio, so the first press on
+the key already sounds. It shows once per visit (per tab), not on reloads.
+
 ## Languages
 
 English and Bahasa Indonesia. Settings > Language picks one, or Automatic,

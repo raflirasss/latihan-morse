@@ -10,6 +10,12 @@ export const EN = {
     siteUrl: 'https://rafliras.site',
     siteLabel: 'Rafli Rashadifa’s portfolio, rafliras.site (opens in a new tab)',
   },
+  welcome: {
+    title: 'Welcome.',
+    by: 'This project was created by Rafli Rashadifa.',
+    language: 'Choose your language',
+    start: 'Start',
+  },
   app: {
     name: 'Morse Code Trainer',
     home: 'Morse Code Trainer, back to the key',

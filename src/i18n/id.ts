@@ -12,6 +12,12 @@ export const ID: Strings = {
     siteUrl: 'https://rafliras.site',
     siteLabel: 'Portofolio Rafli Rashadifa, rafliras.site (terbuka di tab baru)',
   },
+  welcome: {
+    title: 'Selamat datang.',
+    by: 'Proyek ini dibuat oleh Rafli Rashadifa.',
+    language: 'Pilih bahasamu',
+    start: 'Mulai',
+  },
   app: {
     name: 'Morse Code Trainer',
     home: 'Morse Code Trainer, kembali ke key',
